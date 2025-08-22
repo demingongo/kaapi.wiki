@@ -19,6 +19,7 @@ npm install @kaapi/kaapi
 # Usage
 
 __Kaapi__ is based on [Hapi](https://hapi.dev/) for the REST framework.
+That way you can still register Hapi plugins and other stuff you used with Hapi only.
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
@@ -31,11 +32,12 @@ const init = async () => {
     });
 
     await app.listen();
-    console.log('Server running on %s', app.hapi().info.uri);
+
+    const server = app.base(); // get hapi server
+    console.log('Server running on %s', server.info.uri);
 };
 
 process.on('unhandledRejection', (err) => {
-
     console.log(err);
     process.exit(1);
 });
