@@ -44,3 +44,13 @@ process.on('unhandledRejection', (err) => {
 
 init();
 ```
+
+## Logger
+
+## Auth
+
+## Docs
+
+## Messaging
+
+## Extend
