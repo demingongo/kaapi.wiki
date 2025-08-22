@@ -15,3 +15,30 @@ You can install __kaapi__ from the npm Registry:
 ```sh
 npm install @kaapi/kaapi
 ```
+
+# Usage
+
+__Kaapi__ is based on [Hapi](https://hapi.dev/) for the REST framework.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+
+const init = async () => {
+
+    const app = new Kaapi({
+        port: 3000,
+        host: 'localhost'
+    });
+
+    await app.listen();
+    console.log('Server running on %s', app.hapi().info.uri);
+};
+
+process.on('unhandledRejection', (err) => {
+
+    console.log(err);
+    process.exit(1);
+});
+
+init();
+```
