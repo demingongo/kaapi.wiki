@@ -127,7 +127,9 @@ myLogger.info('Facts');
 
 ## Auth
 
-### Basic Auth
+Authorization flows are extend the class AuthDesign. AuthDesign is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
+
+The framework already proposes a set of customizable auth designs.
 
 ### Bearer
 
@@ -137,7 +139,7 @@ import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
 const app = new Kaapi({
     extend: [
         new BearerAuthDesign({
-            strategyName: 'bearer-auth', auth: {
+            strategyName: 'bearer-auth-design', auth: {
                 async validate(_request, token, _h) {
 
                     // if not ok
@@ -168,7 +170,55 @@ const app = new Kaapi({
     ],
     routes: {
         auth: {
-            strategy: 'bearer-auth',
+            strategy: 'bearer-auth-design',
+            mode: 'try'
+        }
+    }
+});
+
+app.route({
+    method: 'GET',
+    auth: true,
+    path: '/profile'
+}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+
+app.listen();
+```
+
+### Basic auth
+
+```ts
+import { Kaapi, BasicAuthDesign } from '@kaapi/kaapi';
+
+const basicAuthDesign = new BasicAuthDesign({
+    strategyName: 'basic-auth-design',
+    auth: {
+        async validate(_, username, password) {
+            // if ok
+            if (username == 'admin' && password == 'password') {
+                return {
+                    isValid: true,
+                    credentials: {
+                        user: {
+                            name: 'admin'
+                        }
+                    }
+                };
+            }
+
+            // not ok
+            return {
+                isValid: false
+            };
+        }
+    }
+});
+
+const app = new Kaapi({
+    extend: [ basicAuthDesign ],
+    routes: {
+        auth: {
+            strategy: 'basic-auth-design',
             mode: 'try'
         }
     }
