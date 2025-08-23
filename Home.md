@@ -98,6 +98,8 @@ const loggerOpts: winston.LoggerOptions = {
 };
 
 const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
     loggerOptions: loggerOpts
 });
 
@@ -136,6 +138,8 @@ By setting your own `logger`, `loggerOptions` won't be used.
 import myLogger from './myLogger';
 
 const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
     logger: myLogger
 });
 
@@ -174,38 +178,41 @@ The framework already proposes a set of customizable auth designs.
 ```ts
 import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
 
-const app = new Kaapi({
-    extend: [
-        new BearerAuthDesign({
-            strategyName: 'bearer-auth-design', auth: {
-                async validate(_request, token, _h) {
+const bearerAuthDesign = new BearerAuthDesign({
+    strategyName: 'bearer-auth-design',
+    auth: {
+        async validate(_request, token, _h) {
 
-                    // if not ok
-                    if (token != 'secret') {
-                        return {
-                            isValid: false,
-                            message: '' // will not try further auth methods if there is a message
-                        }
+            // if not ok
+            if (token != 'secret') {
+                return {
+                    isValid: false,
+                    message: '' // will not try further auth methods if there is a message
+                }
 
-                        // or if you need to stop there and return a different HTTP code/message
-                        // return Boom.unauthorized()
-                    }
-
-                    // ok
-                    return {
-                        isValid: true,
-                        artifacts: { /* ... */ },
-                        credentials: {
-                            user: {
-                                name: 'admin',
-                                /* ... */
-                            }
-                        }
-                    };
-                },
+                // or if you need to stop there and return a different HTTP code/message
+                // return Boom.unauthorized()
             }
-        })
-    ],
+
+            // ok
+            return {
+                isValid: true,
+                artifacts: { /* ... */ },
+                credentials: {
+                    user: {
+                        name: 'admin',
+                        /* ... */
+                    }
+                }
+            };
+        },
+    }
+});
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    extend: [ bearerAuthDesign ],
     routes: {
         auth: {
             strategy: 'bearer-auth-design',
@@ -253,6 +260,8 @@ const basicAuthDesign = new BasicAuthDesign({
 });
 
 const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
     extend: [ basicAuthDesign ],
     routes: {
         auth: {
