@@ -173,6 +173,33 @@ myLogger.info('Facts');
 
 ## Auth
 
+If you are familiar with [Hapi Authentication](https://hapi.dev/tutorials/auth/), you already know about schemes and strategies.
+
+With __kaapi__, you can also overwrite the default auth mode to `'required'` in a route just by setting a property `auth: true`.
+
+```ts
+app.base().auth.strategy('session', 'cookie', {
+    name: 'sid-example',
+    password: '!wsYhFA*C2U6nz=Bu^%A@^F#SF3&kSR6',
+    isSecure: false
+});
+
+app.base().auth.default({
+    strategies: [ 'session' ],
+    mode: 'try' // default
+});
+
+app.route({
+    method: 'GET',
+    auth: true, // mode: 'required'
+    path: '/profile'
+}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+```
+
+This is useful if some paths of your app require to be authorized and others don't but could still use the user's credentials if authenticated. 
+
+### Auth designs
+
 Authorization flows are extend the class AuthDesign. AuthDesign is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
 
 The framework already proposes a set of customizable auth designs.
