@@ -76,7 +76,7 @@ app.log.error('Exception');
 
 ### Custom
 
-Another logger can always be used as long as it implements the interface [ILogger](https://github.com/demingongo/kaapi/blob/ba8c818859bd39d7e8691be39bca40d11ad46e38/packages/kaapi/src/services/log.ts#L3) (`import { ILogger } from '@kaapi/kaapi';`).
+Another logger can be used by the framework as long as it implements the interface [ILogger](https://github.com/demingongo/kaapi/blob/ba8c818859bd39d7e8691be39bca40d11ad46e38/packages/kaapi/src/services/log.ts#L3) (`import { ILogger } from '@kaapi/kaapi';`).
 
 ```ts
 interface ILogger {
