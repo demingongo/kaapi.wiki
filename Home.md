@@ -179,6 +179,8 @@ app.route({
     auth: true,
     path: '/profile'
 }, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+
+app.listen();
 ```
 
 ### API Key
