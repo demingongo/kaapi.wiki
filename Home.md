@@ -173,6 +173,8 @@ myLogger.info('Facts');
 
 ## Auth
 
+### Minimal
+
 If you are familiar with [Hapi Authentication](https://hapi.dev/tutorials/auth/), you already know about schemes and strategies.
 
 With __kaapi__, you can also overwrite the default auth mode to `'required'` in a route just by setting a property `auth: true`.
