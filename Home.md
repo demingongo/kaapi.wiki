@@ -382,6 +382,54 @@ app.route({
 
 ## Docs
 
+By default, the documentation generation of your API is enabled and the result is served at:
+- `/docs/api`: to access swagger ui,
+- `/docs/api/schema`: to access OpenAPI schema,
+- `/docs/api/schema?format=postman`: to access Postman collection.
+
+You can add more info to the documentation and change the default path (`/docs/api`) to something else if you want.
+
+The following example shows how to setup the documentation to define the host, title, license and update the UI of swagger.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi'
+
+const app = new Kaapi({
+    docs: {
+        disabled: false,
+        path: '/docs/api',
+        host: {
+            url: 'http://{domain}:{port}',
+            description: 'development',
+            variables: {
+                domain: {
+                    default: 'localhost',
+                    enum: [
+                        'localhost',
+                        '127.0.0.1'
+                    ],
+                    description: 'Dev domain'
+                },
+                port: {
+                    default: '3000'
+                }
+            }
+        },
+        title: 'KaAPI',
+        license: {
+            name: 'ISC',
+            url: 'https://opensource.org/license/isc-license-txt'
+        },
+        ui: {
+            swagger: {
+                customCssUrl: '/public/swagger-ui.css',
+                customSiteTitle: 'KaAPI documentation'
+            }
+        }
+    }
+});
+```
+
 ## Messaging
 
 ## Extend
