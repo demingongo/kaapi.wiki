@@ -45,6 +45,44 @@ process.on('unhandledRejection', (err) => {
 init();
 ```
 
+## Routing
+
+### Overview
+
+As easy as Hapi.
+
+```ts
+app.route({
+    method: 'GET',
+    path: '/',
+}, (request, h) => 'Hello World!');
+```
+
+### 404 Handling
+
+The following example shows how to setup a route to return a custom 404 response.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+
+const init = async () => {
+
+    const app = new Kaapi({
+        port: 3000,
+        host: 'localhost'
+    });
+
+    app.route({}, (request, h) => h.response('404 Error! Page Not Found!').code(404));
+
+    await app.listen();
+
+    const server = app.base();
+    console.log('Server running on %s', server.info.uri);
+};
+
+init();
+```
+
 ## Logger
 
 ### Default
