@@ -382,7 +382,7 @@ app.route({
 
 ## Docs
 
-By default, the documentation generation of your API is enabled and the result is served at:
+The documentation generation of your API is enabled by default and the result is served at:
 - `/docs/api`: to access swagger ui,
 - `/docs/api/schema`: to access OpenAPI schema,
 - `/docs/api/schema?format=postman`: to access Postman collection.
