@@ -430,6 +430,129 @@ const app = new Kaapi({
 });
 ```
 
+### Routes
+
+All routes registered to the server will be documented. The method `refreshDocs()` can be called to re-order them alphabetically and register those that were set directly in the `Hapi.Server` without going through __kaapi__.
+
+```ts
+app.refreshDocs();
+```
+
+You can specify if a route should not be documented by setting the route's property `options.plugins.kaapi.docs` to `false` or `options.plugins.kaapi.docs.disabled` to `true`.
+
+```ts
+app.route({
+    method: 'GET',
+    path: '/hidden/path',
+    options: {
+        plugins: {
+            kaapi: {
+                docs: false // or { disabled: true }
+            }
+        }
+    }
+}, () => 'You found me!');
+```
+
+The documentation generator uses the `Joi` validation to display info of `headers`, `query`, `params`, `payload`.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+import Joi from 'joi';
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost'
+});
+
+app.route<{ Query: { name?: string } }>({
+    method: 'GET',
+    path: '/',
+    options: {
+        description: 'greet someone',
+        tags: ['Index'],
+        validate: {
+            query: Joi.object({
+                name: Joi.string().description('The name of the person to greet').trim()
+            })
+        }
+    }
+}, ({ query: { name } }) => `Hello ${name || 'World'}!`);
+
+app.listen();
+```
+
+The following example shows how to setup a route to upload a file on the server.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+import inert from '@hapi/inert';
+import Joi from 'joi';
+import fs from 'node:fs/promises';
+import Stream from 'node:stream';
+import path from 'node:path';
+
+const init = async () => {
+
+    const app = new Kaapi({
+        port: 3000,
+        host: 'localhost'
+    });
+
+    await app.base().register(inert);
+
+    app.route<{
+        Payload: {
+            picture: {
+                _data: Stream,
+                hapi: {
+                    filename: string,
+                    headers: {
+                        'content-type': string
+                    }
+                }
+            }
+        }
+    }>({
+        method: 'POST',
+        path: '/upload',
+        options: {
+            description: 'Upload a picture',
+            tags: ['Index'],
+            validate: {
+                payload: Joi.object({
+                    picture: Joi.object().required().tag('files')
+                })
+            },
+            payload: {
+                output: 'stream',
+                parse: true,
+                allow: 'multipart/form-data',
+                multipart: { output: 'stream' },
+                maxBytes: 1024 * 3_000_000
+            }
+        }
+    }, async (req) => {
+        const pic = req.payload.picture;
+        await fs.writeFile(
+            path.join(__dirname, '..', 'uploads', pic.hapi.filename), 
+            pic._data
+        );
+        return 'ok';
+    });
+
+    await app.listen();
+
+    console.log('Server running on %s', app.base().info.uri);
+};
+
+init();
+```
+We defined the format of the HTTP payload as multipart, setup a maximum size for the file and expect it to be parsed into a stream that we will access in the controller.
+In the controller, we create a file on the server from the filename and the stream.
+
+Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to generate the correct documentation, to detect which property should contain the file.
+
 ## Messaging
 
 ## Extend
