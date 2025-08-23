@@ -306,6 +306,80 @@ In the argument:
 
 ### API Key
 
+```ts
+import { Kaapi, APIKeyAuthDesign } from '@kaapi/kaapi';
+
+const apiKeyAuthDesign = new APIKeyAuthDesign({
+    strategyName: 'api-key-auth-design',
+    auth: {
+        async validate(_, token) {
+            if (token == 'secret') {
+                return {
+                    isValid: true,
+                    credentials: {
+                        user: {
+                            name: 'admin'
+                        }
+                    }
+                }
+            }
+            return {
+                isValid: false
+            }
+        },
+        headerTokenType: 'Session'
+    }, 
+    key: 'authorization'
+})
+.inHeader()
+.setDescription('Session token type');
+
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    extend: [ apiKeyAuthDesign ],
+    routes: {
+        auth: {
+            strategy: apiKeyAuthDesign.getStrategyName(), // or 'api-key-auth-design'
+            mode: 'try'
+        }
+    }
+});
+```
+
+In the argument:
+- `strategyName`: the name of the strategy. Default: `api-key-auth-design`.
+- `auth.validate`: an async method that receives the request and the token. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
+- `auth.headerTokenType`: if the token should be send in the headers, it is the word that should prefix the token. It is case insensitive. Default: `''` _(not prefixed)_
+- `key`: the name of the header, query param or cookie. It is case insensitive. Default: 'authorization'.
+
+### Usage in routes
+
+Use `auth` parameter of the route to use the default strategy (or strategies) in `mode` `'required'` 
+
+```ts
+app.route({
+    method: 'GET',
+    auth: true, // uses default with mode: 'required'
+    path: '/profile'
+}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+```
+Or specify strategies to use like you would do in Hapi.
+```ts
+app.route({
+    method: 'GET',
+    path: '/profile',
+    options: {
+        auth: {
+            strategy: 'api-key-auth-design',
+            mode: 'required'
+        }
+    }
+}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+
+```
+
 ## Docs
 
 ## Messaging
