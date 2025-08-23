@@ -529,7 +529,7 @@ const init = async () => {
                 parse: true,
                 allow: 'multipart/form-data',
                 multipart: { output: 'stream' },
-                maxBytes: 1024 * 3_000_000 // 3MB
+                maxBytes: 1024 * 3_000 // 3MB
             }
         }
     }, async (req) => {
