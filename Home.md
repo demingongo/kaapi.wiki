@@ -127,6 +127,62 @@ myLogger.info('Facts');
 
 ## Auth
 
+### Basic Auth
+
+### Bearer
+
+```ts
+import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
+
+const app = new Kaapi({
+    extend: [
+        new BearerAuthDesign({
+            strategyName: 'bearer-auth', auth: {
+                async validate(_request, token, _h) {
+
+                    // if not ok
+                    if (token != 'secret') {
+                        return {
+                            isValid: false,
+                            message: '' // will not try further auth methods if there is a message
+                        }
+
+                        // or if you need to stop there and return a different HTTP code/message
+                        // return Boom.unauthorized()
+                    }
+
+                    // ok
+                    return {
+                        isValid: true,
+                        artifacts: { /* ... */ },
+                        credentials: {
+                            user: {
+                                name: 'admin',
+                                /* ... */
+                            }
+                        }
+                    };
+                },
+            }
+        })
+    ],
+    routes: {
+        auth: {
+            strategy: 'bearer-auth',
+            mode: 'try'
+        }
+    }
+});
+
+app.route({
+    method: 'GET',
+    auth: true,
+    path: '/profile'
+}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+```
+
+### API Key
+
 ## Docs
 
 ## Messaging
