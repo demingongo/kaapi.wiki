@@ -550,8 +550,7 @@ init();
 ```
 We defined the format of the HTTP payload as multipart, setup a maximum size for the file and expect it to be parsed into a stream that we will access in the controller.
 In the controller, we create a file on the server from the filename and the stream.
-
-Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to generate the correct documentation, to detect which property should contain the file.
+Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to detect which property should contain the file and generate the correct documentation.
 
 ## Messaging
 
