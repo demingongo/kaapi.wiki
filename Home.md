@@ -200,7 +200,7 @@ This is useful if some paths of your app require to be authorized and others don
 
 ### Auth designs
 
-Authorization flows are extend the class AuthDesign. AuthDesign is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
+In the framework, authorization flows extend the class AuthDesign. AuthDesign is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
 
 The framework already proposes a set of customizable auth designs.
 
