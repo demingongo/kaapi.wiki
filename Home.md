@@ -202,7 +202,7 @@ This is useful if some paths of your app require to be authorized and others don
 
 ### Auth designs
 
-In the framework, authorization flows extend the class AuthDesign. AuthDesign is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
+In the framework, authorization flows extend the class `AuthDesign`. `AuthDesign` is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
 
 The framework already proposes a set of customizable auth designs.
 
@@ -248,20 +248,15 @@ const app = new Kaapi({
     extend: [ bearerAuthDesign ],
     routes: {
         auth: {
-            strategy: 'bearer-auth-design',
+            strategy: bearerAuthDesign.getStrategyName(), // or 'bearer-auth-design'
             mode: 'try'
         }
     }
 });
-
-app.route({
-    method: 'GET',
-    auth: true,
-    path: '/profile'
-}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
-
-app.listen();
 ```
+In the argument:
+- `strategyName`: the name of the strategy. Default: `bearer-auth-design`.
+- `auth.validate`: an async method that receives the request and the token. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
 
 ### Basic auth
 
@@ -298,20 +293,16 @@ const app = new Kaapi({
     extend: [ basicAuthDesign ],
     routes: {
         auth: {
-            strategy: 'basic-auth-design',
+            strategy: basicAuthDesign.getStrategyName(), // or 'basic-auth-design'
             mode: 'try'
         }
     }
 });
-
-app.route({
-    method: 'GET',
-    auth: true,
-    path: '/profile'
-}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
-
-app.listen();
 ```
+
+In the argument:
+- `strategyName`: the name of the strategy. Default: `basic-auth-design`.
+- `auth.validate`: an async method that receives the request, the username and the password. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
 
 ### API Key
 
