@@ -529,15 +529,18 @@ const init = async () => {
                 parse: true,
                 allow: 'multipart/form-data',
                 multipart: { output: 'stream' },
-                maxBytes: 1024 * 3_000_000
+                maxBytes: 1024 * 3_000_000 // 3MB
             }
         }
     }, async (req) => {
         const pic = req.payload.picture;
+
+        // Save the file
         await fs.writeFile(
             path.join(__dirname, '..', 'uploads', pic.hapi.filename), 
             pic._data
         );
+
         return 'ok';
     });
 
@@ -548,7 +551,7 @@ const init = async () => {
 
 init();
 ```
-We defined the format of the HTTP payload as multipart, setup a maximum size for the file and expect it to be parsed into a stream that we will access in the controller.
+We defined the format of the HTTP payload as multipart, setup a maximum size of 3MB for the file and expect it to be parsed into a stream that we will access in the controller.
 In the controller, we create a file on the server from the filename and the stream.
 Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to detect which property should contain the file and generate the correct documentation.
 
