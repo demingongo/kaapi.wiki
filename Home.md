@@ -49,7 +49,7 @@ init();
 
 ### Overview
 
-As easy as Hapi.
+As easy as [Hapi Routing](https://hapi.dev/tutorials/routing/).
 
 ```ts
 app.route({
