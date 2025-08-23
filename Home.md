@@ -45,6 +45,10 @@ process.on('unhandledRejection', (err) => {
 init();
 ```
 
+- The app is an instance of `Kaapi`. 
+- The server is started with the method `await app.listen()`.
+- `Hapi.Server` can be retrieved from `app.base()`.
+
 ## Routing
 
 ### Overview
