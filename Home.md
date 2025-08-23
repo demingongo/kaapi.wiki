@@ -33,7 +33,7 @@ const init = async () => {
 
     await app.listen();
 
-    const server = app.base(); // get hapi server
+    const server = app.base(); // access underlying Hapi server
     console.log('Server running on %s', server.info.uri);
 };
 
