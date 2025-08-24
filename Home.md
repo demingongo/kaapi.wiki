@@ -250,13 +250,15 @@ Examples:
 
 > For production, we recommend structured JSON logs and using external agents to forward logs reliably.
 
-## Auth
+## 🔐 Authorization
 
-### Minimal
+Kaapi follows the Hapi-style **authentication model**, with support for **schemes**, **strategies**, and per-route **auth modes**.
 
-If you are familiar with [Hapi Authentication](https://hapi.dev/tutorials/auth/), you already know about schemes and strategies.
+If you're familiar with [Hapi Authentication](https://hapi.dev/tutorials/auth/), you'll feel right at home.
 
-With __kaapi__, you can also overwrite the default auth mode to `'required'` in a route just by setting a property `auth: true`.
+### ✨ Minimal Setup
+
+By default, Kaapi allows you to define a global auth strategy and override it per route using `auth: true`.
 
 ```ts
 app.base().auth.strategy('session', 'cookie', {
@@ -270,22 +272,28 @@ app.base().auth.default({
     mode: 'try' // default
 });
 
-app.route({
-    method: 'GET',
-    auth: true, // mode: 'required'
-    path: '/profile'
-}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+app.route(
+    {
+        method: 'GET',
+        path: '/profile',
+        auth: true, // Shorthand for: { mode: 'required' }
+    },
+    ({ auth: { credentials: { user } } }) =>
+        `Hello ${user && 'name' in user ? user.name : 'World'}!`
+);
 ```
+> ✅ Useful when some routes should require authentication, while others can optionally use the credentials if provided.
 
 This is useful if some paths of your app require to be authorized and others don't but could still use the user's credentials if authenticated. 
 
-### Auth designs
+## 🧱 Auth Designs
 
-In the framework, authorization flows extend the class `AuthDesign`. `AuthDesign` is just a type of __kaapi plugins__. We will learn more about them at the title [Extend](#Extend).
+Kaapi supports a plugin system for authentication, called **Auth Designs**.
+Each design is a class that extends `AuthDesign`, and can be added via the `extend` option.
 
-The framework already proposes a set of customizable auth designs.
+We’ll look at some built-in designs next.
 
-### Bearer
+### 🪪 Bearer Token Auth
 
 ```ts
 import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
@@ -293,32 +301,21 @@ import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
 const bearerAuthDesign = new BearerAuthDesign({
     strategyName: 'bearer-auth-design',
     auth: {
-        async validate(_request, token, _h) {
-
-            // if not ok
-            if (token != 'secret') {
-                return {
-                    isValid: false,
-                    message: '' // will not try further auth methods if there is a message
-                }
-
-                // or if you need to stop there and return a different HTTP code/message
-                // return Boom.unauthorized()
+        async validate(request, token) {
+            if (token !== 'secret') {
+                return { isValid: false, message: '' };
+                // Or: return Boom.unauthorized('Invalid token');
             }
 
-            // ok
             return {
                 isValid: true,
-                artifacts: { /* ... */ },
                 credentials: {
-                    user: {
-                        name: 'admin',
-                        /* ... */
-                    }
-                }
+                    user: { name: 'admin' },
+                },
+                artifacts: {},
             };
         },
-    }
+    },
 });
 
 const app = new Kaapi({
@@ -327,17 +324,20 @@ const app = new Kaapi({
     extend: [ bearerAuthDesign ],
     routes: {
         auth: {
-            strategy: bearerAuthDesign.getStrategyName(), // or 'bearer-auth-design'
+            strategy: bearerAuthDesign.getStrategyName(),
             mode: 'try'
         }
     }
 });
 ```
-In the argument:
-- `strategyName`: the name of the strategy. Default: `bearer-auth-design`.
-- `auth.validate`: an async method that receives the request and the token. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
 
-### Basic auth
+#### ⚙️ Options
+
+* `strategyName` — optional custom strategy name (default: `'bearer-auth-design'`)
+* `auth.validate(request, token)` — returns `{ isValid, credentials, artifacts }`
+* Returning a `message` prevents further auth attempts
+
+### 🔐 Basic Auth
 
 ```ts
 import { Kaapi, BasicAuthDesign } from '@kaapi/kaapi';
@@ -345,8 +345,7 @@ import { Kaapi, BasicAuthDesign } from '@kaapi/kaapi';
 const basicAuthDesign = new BasicAuthDesign({
     strategyName: 'basic-auth-design',
     auth: {
-        async validate(_, username, password) {
-            // if ok
+        async validate(request, username, password) {
             if (username == 'admin' && password == 'password') {
                 return {
                     isValid: true,
@@ -358,10 +357,7 @@ const basicAuthDesign = new BasicAuthDesign({
                 };
             }
 
-            // not ok
-            return {
-                isValid: false
-            };
+            return { isValid: false };
         }
     }
 });
@@ -372,18 +368,19 @@ const app = new Kaapi({
     extend: [ basicAuthDesign ],
     routes: {
         auth: {
-            strategy: basicAuthDesign.getStrategyName(), // or 'basic-auth-design'
+            strategy: basicAuthDesign.getStrategyName(),
             mode: 'try'
         }
     }
 });
 ```
 
-In the argument:
-- `strategyName`: the name of the strategy. Default: `basic-auth-design`.
-- `auth.validate`: an async method that receives the request, the username and the password. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
+#### ⚙️ Options
 
-### API Key
+* `strategyName` — optional custom strategy name (default: `'basic-auth-design'`)
+* `auth.validate(request, username, password)` — returns `{ isValid, credentials, artifacts }`
+
+### 🔑 API Key Auth
 
 ```ts
 import { Kaapi, APIKeyAuthDesign } from '@kaapi/kaapi';
@@ -391,27 +388,24 @@ import { Kaapi, APIKeyAuthDesign } from '@kaapi/kaapi';
 const apiKeyAuthDesign = new APIKeyAuthDesign({
     strategyName: 'api-key-auth-design',
     auth: {
-        async validate(_, token) {
-            if (token == 'secret') {
+        async validate(request, token) {
+            if (token === 'secret') {
                 return {
                     isValid: true,
                     credentials: {
-                        user: {
-                            name: 'admin'
-                        }
-                    }
-                }
+                        user: { name: 'admin' },
+                    },
+                };
             }
-            return {
-                isValid: false
-            }
+
+            return { isValid: false };
         },
-        headerTokenType: 'Session'
-    }, 
-    key: 'authorization'
+        headerTokenType: 'Session',
+    },
+    key: 'authorization',
 })
-.inHeader()
-.setDescription('Session token type');
+  .inHeader()
+  .setDescription('Session token type');
 
 
 const app = new Kaapi({
@@ -420,43 +414,56 @@ const app = new Kaapi({
     extend: [ apiKeyAuthDesign ],
     routes: {
         auth: {
-            strategy: apiKeyAuthDesign.getStrategyName(), // or 'api-key-auth-design'
+            strategy: apiKeyAuthDesign.getStrategyName(),
             mode: 'try'
         }
     }
 });
 ```
 
-In the argument:
-- `strategyName`: the name of the strategy. Default: `api-key-auth-design`.
-- `auth.validate`: an async method that receives the request and the token. It returns an object that has `isValid: true` with `credentials` and `artifacts` or `isValid: false` with eventually a message.
-- `auth.headerTokenType`: if the token should be send in the headers, it is the word that should prefix the token. It is case insensitive. Default: `''` _(not prefixed)_
-- `key`: the name of the header, query param or cookie. It is case insensitive. Default: 'authorization'.
+#### ⚙️ Options
 
-### Usage in routes
+* `auth.validate(request, token)` - async function returning  `{ isValid, credentials, artifacts }`
+* `headerTokenType` - optional token prefix in the header (e.g. `Session abc123`)
+* `key` - where to extract the token (e.g. `'authorization'`)
+* `.inHeader()` - tells Kaapi to look for the token in request headers
 
-Use `auth` parameter of the route to use the default strategy (or strategies) in `mode` `'required'` 
+
+## 📌 Using Auth in Routes
+
+You can define auth per route in two ways:
+
+### ✅ Use default strategy (mode: `required`)
 
 ```ts
-app.route({
-    method: 'GET',
-    auth: true, // uses default with mode: 'required'
-    path: '/profile'
-}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
+app.route(
+    {
+        method: 'GET',
+        path: '/profile',
+        auth: true, // same as: { mode: 'required' }
+    },
+    ({ auth: { credentials: { user } } }) =>
+        `Hello ${user && 'name' in user ? user.name : 'World'}!`
+);
 ```
-Or specify strategies to use like you would do in Hapi.
-```ts
-app.route({
-    method: 'GET',
-    path: '/profile',
-    options: {
-        auth: {
-            strategy: 'api-key-auth-design',
-            mode: 'required'
-        }
-    }
-}, ({ auth: { credentials: { user } } }) => `Hello ${user && 'name' in user ? user.name : 'World'}!`);
 
+### 🎯 Use specific strategy + mode
+
+```ts
+app.route(
+    {
+        method: 'GET',
+        path: '/profile',
+        options: {
+            auth: {
+                strategy: 'api-key-auth-design',
+                mode: 'required',
+            },
+        },
+    },
+    ({ auth: { credentials: { user } } }) =>
+        `Hello ${user && 'name' in user ? user.name : 'World'}!`
+);
 ```
 
 ## Docs
