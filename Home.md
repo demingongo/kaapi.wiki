@@ -8,7 +8,7 @@ The __kaapi__ project is a flexible, extensible backend framework with messaging
 - **Documentation**: OpenAPI/Postman support.
 - **Type Safety**: TypeScript to ensure better maintainability and fewer runtime errors.
 
-## 📦 Installation
+## Installation
 
 Install **Kaapi** from the npm registry:
 
@@ -18,7 +18,7 @@ npm install @kaapi/kaapi
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 Kaapi is built on top of [Hapi](https://hapi.dev/), giving you full access to the Hapi ecosystem - including plugins, extensions, and familiar APIs.
 
@@ -56,9 +56,9 @@ init();
 
 ---
 
-## 🧭 Routing
+## Routing
 
-### 🚀 Overview
+### Overview
 
 Kaapi routing is inspired by the simplicity of [Hapi's routing](https://hapi.dev/tutorials/routing/). You can define routes using `app.route()` by specifying the HTTP method and path, along with a handler function.
 
@@ -73,7 +73,7 @@ app.route({
 
 You can return strings, objects, or use `h.response()` to customize status codes, headers, and more.
 
-### 🔄 Handling 404s (Not Found)
+### Handling 404s (Not Found)
 
 To provide a custom response when no route matches, simply register a fallback route without any method or path - this acts as a **"catch-all"** route.
 
@@ -107,7 +107,7 @@ init();
 
 ---
 
-## 📝 Logger
+## Logger
 
 Kaapi provides built-in logging support via [Winston](https://www.npmjs.com/package/winston) but it also allows you to plug in your own logger implementation if needed.
 
@@ -147,7 +147,7 @@ app.log.err('Alias for error');
 app.log.error('Errors');
 ```
 
-### 🔧 Custom Logger Support
+### Custom Logger Support
 
 You can override the default logger by providing a custom implementation that conforms to the [ILogger](https://github.com/demingongo/kaapi/blob/ba8c818859bd39d7e8691be39bca40d11ad46e38/packages/kaapi/src/services/log.ts#L3) interface.
 
@@ -184,7 +184,7 @@ const app = new Kaapi({
 app.log.verbose('Wordy');
 ```
 
-### 🛠️ Creating a Custom Winston-Based Logger
+### Creating a Custom Winston-Based Logger
 
 You can use the `createLogger` utility from Kaapi to easily create a logger based on Winston that adheres to the `ILogger` interface:
 
@@ -208,7 +208,7 @@ const myLogger = createLogger({
 myLogger.info('Logger is working');
 ```
 
-### 🎨 Custom Formatting & Transports
+### Custom Formatting & Transports
 
 Winston allows powerful customization through formatters and transports.
 
@@ -242,7 +242,7 @@ new winston.transports.File({
 });
 ```
 
-### ☁️ Integrating with External Log Platforms
+### Integrating with External Log Platforms
 
 Since Winston supports a wide range of transports, you can easily integrate your logger with external logging platforms such as **Grafana Loki**, **Logstash**, or **Elastic Stack**.
 
@@ -267,7 +267,7 @@ Kaapi follows the Hapi-style **authentication model**, with support for **scheme
 
 If you're familiar with [Hapi Authentication](https://hapi.dev/tutorials/auth/), you'll feel right at home.
 
-### ✨ Minimal Setup
+### Minimal Setup
 
 By default, Kaapi allows you to define a global auth strategy and override it per route using `auth: true`.
 
@@ -299,7 +299,7 @@ This is useful if some paths of your app require to be authorized and others don
 
 ---
 
-## 🧱 Auth Designs
+## Auth Designs
 
 Kaapi supports a plugin system for authentication, called **Auth Designs**.
 Each design is a class that extends `AuthDesign`, and can be added via the `extend` option.
@@ -344,7 +344,7 @@ const app = new Kaapi({
 });
 ```
 
-#### ⚙️ Options
+#### Options
 
 * `strategyName` - optional custom strategy name (default: `'bearer-auth-design'`)
 * `auth.validate(request, token)` - returns `{ isValid, credentials, artifacts }`
@@ -388,7 +388,7 @@ const app = new Kaapi({
 });
 ```
 
-#### ⚙️ Options
+#### Options
 
 * `strategyName` - optional custom strategy name (default: `'basic-auth-design'`)
 * `auth.validate(request, username, password)` - returns `{ isValid, credentials, artifacts }`
@@ -448,7 +448,7 @@ const app = new Kaapi({
 * `.setDescription()` - optional description (for API docs)
 
 
-## 📌 Using Auth in Routes
+## Using Auth in Routes
 
 Once an auth strategy is configured as the **default**, you can control its behavior per route.
 
@@ -475,7 +475,7 @@ app.route(
 
 > 🔒 `auth: true` is a shorthand for `{ mode: 'required' }` using the default strategy.
 
-### 🎯 Use a Specific Strategy per Route
+### Use a Specific Strategy per Route
 
 You can also define a different strategy and mode directly in the route's `options`:
 
@@ -498,7 +498,7 @@ app.route(
 
 > 🛠 This is useful when you have **multiple strategies** and want to apply them selectively.
 
-### 🔁 Auth Modes Summary *(from Hapi)*
+### Auth Modes Summary *(from Hapi)*
 
 Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) as Hapi. Here's how each mode behaves:
 
@@ -512,7 +512,7 @@ Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsaut
 
 ---
 
-## 📚 API Documentation
+## API Documentation
 
 Kaapi includes built-in API documentation powered by **OpenAPI** (Swagger) — enabled by default.
 
@@ -523,7 +523,7 @@ Once your server is running, documentation is available at:
 
 You can customize the documentation's behavior, appearance, or path by updating the `docs` configuration.
 
-### ⚙️ Customizing Docs
+### Customizing Docs
 
 Here’s how to customize the OpenAPI/Postman metadata and Swagger UI appearance:
 
@@ -566,7 +566,7 @@ const app = new Kaapi({
 });
 ```
 
-### 📄 Route Documentation
+### Route Documentation
 
 * All routes registered via `app.route()` are automatically included in the docs.
 * You can **refresh** the docs manually using `app.refreshDocs()` if you've registered routes directly to the Hapi server (via `app.base()`):
@@ -575,7 +575,7 @@ const app = new Kaapi({
 app.refreshDocs(); // Refresh schema and sort routes alphabetically
 ```
 
-### 🚫 Excluding Routes from Docs
+### Excluding Routes from Docs
 
 To hide a route from the documentation, use:
 
@@ -629,7 +629,7 @@ app.route<{ Query: { name?: string } }>({
 app.listen();
 ```
 
-### 📁 File Uploads in Docs
+### File Uploads in Docs
 
 To document and handle file uploads via `multipart/form-data`, Kaapi uses Joi tagging and stream handling.
 
@@ -705,15 +705,15 @@ init();
 
 ---
 
-## 📬 Messaging
+## Messaging
 
 The Messaging interface is a core abstraction in the framework that enables asynchronous communication between different parts of your application, or with external systems, via various messaging protocols (e.g., Kafka, MQTT, etc.).
 
-### ✨ Purpose
+### Purpose
 
 This interface allows developers to integrate messaging systems into their applications with minimal coupling. By defining a standard contract (publish and subscribe), any messaging protocol can be supported through a custom implementation.
 
-### 🧩 Interface Definition
+### Interface Definition
 
 The Messaging interface expects two main methods:
 
@@ -751,7 +751,7 @@ You can create custom implementations of the Messaging interface for different p
 
 Each implementation should conform to the interface and handle the underlying protocol-specific logic internally.
 
-### 📦 Example Usage
+### Example Usage
 
 ```ts
 // Example: Using a Kafka implementation
