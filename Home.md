@@ -168,8 +168,6 @@ interface ILogger {
 ```
 > ⚠️ When a custom `logger` is provided, the `loggerOptions` setting is ignored.
 
-By setting your own `logger`, `loggerOptions` won't be used.
-
 #### Example with a Custom Logger:
 
 ```ts
