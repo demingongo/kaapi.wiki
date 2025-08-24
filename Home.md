@@ -500,24 +500,28 @@ Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsaut
 
 > 📚 See [Hapi’s official docs – route auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) for further reference.
 
-## Docs
+## 📚 API Documentation
 
-The documentation generation of your API is enabled by default and the result is served at:
-- `/docs/api`: to access swagger ui,
-- `/docs/api/schema`: to access OpenAPI schema,
-- `/docs/api/schema?format=postman`: to access Postman collection.
+Kaapi includes built-in API documentation powered by **OpenAPI** (Swagger) — enabled by default.
 
-You can add more info to the documentation and change the default path (`/docs/api`) to something else if you want.
+Once your server is running, documentation is available at:
+* [`/docs/api`](http://localhost:3000/docs/api) – Swagger UI
+* [`/docs/api/schema`](http://localhost:3000/docs/api/schema) – OpenAPI JSON schema
+* [`/docs/api/schema?format=postman`](http://localhost:3000/docs/api/schema?format=postman) – Postman collection
 
-The following example shows how to setup the documentation to define the host, title, license and update the UI of swagger.
+You can customize the documentation's behavior, appearance, or path by updating the `docs` configuration.
+
+### ⚙️ Customizing Docs
+
+Here’s how to customize the OpenAPI/Postman metadata and Swagger UI appearance:
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi'
 
 const app = new Kaapi({
     docs: {
-        disabled: false,
-        path: '/docs/api',
+        disabled: false, // enable or disable docs entirely
+        path: '/docs/api', // change the base path
         host: {
             url: 'http://{domain}:{port}',
             description: 'development',
@@ -535,7 +539,7 @@ const app = new Kaapi({
                 }
             }
         },
-        title: 'KaAPI',
+        title: 'Kaapi',
         license: {
             name: 'ISC',
             url: 'https://opensource.org/license/isc-license-txt'
@@ -543,22 +547,25 @@ const app = new Kaapi({
         ui: {
             swagger: {
                 customCssUrl: '/public/swagger-ui.css',
-                customSiteTitle: 'KaAPI documentation'
+                customSiteTitle: 'Kaapi documentation'
             }
         }
     }
 });
 ```
 
-### Routes
+### 📄 Route Documentation
 
-All routes registered to the server will be documented. The method `refreshDocs()` can be called to re-order them alphabetically and register those that were set directly in the `Hapi.Server` without going through __kaapi__.
+* All routes registered via `app.route()` are automatically included in the docs.
+* You can **refresh** the docs manually using `app.refreshDocs()` if you've registered routes directly to the Hapi server (via `app.base()`):
 
 ```ts
-app.refreshDocs();
+app.refreshDocs(); // Refresh schema and sort routes alphabetically
 ```
 
-You can specify if a route should not be documented by setting the route's property `options.plugins.kaapi.docs` to `false` or `options.plugins.kaapi.docs.disabled` to `true`.
+### 🚫 Excluding Routes from Docs
+
+To hide a route from the documentation, use:
 
 ```ts
 app.route({
@@ -574,7 +581,15 @@ app.route({
 }, () => 'You found me!');
 ```
 
-The documentation generator uses the `Joi` validation to display info of `headers`, `query`, `params`, `payload`.
+### ✅ Joi-based Schema Generation
+
+Kaapi uses **Joi** validation to generate documentation for:
+* `headers`
+* `query`
+* `params`
+* `payload`
+
+Here’s a route with Joi-based query validation:
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
@@ -589,7 +604,7 @@ app.route<{ Query: { name?: string } }>({
     method: 'GET',
     path: '/',
     options: {
-        description: 'greet someone',
+        description: 'Greet someone',
         tags: ['Index'],
         validate: {
             query: Joi.object({
@@ -602,7 +617,9 @@ app.route<{ Query: { name?: string } }>({
 app.listen();
 ```
 
-The following example shows how to setup a route to upload a file on the server.
+### 📁 File Uploads in Docs
+
+To document and handle file uploads via `multipart/form-data`, Kaapi uses Joi tagging and stream handling.
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
@@ -619,7 +636,7 @@ const init = async () => {
         host: 'localhost'
     });
 
-    await app.base().register(inert);
+    await app.base().register(inert); // Needed for file handling
 
     app.route<{
         Payload: {
@@ -641,7 +658,7 @@ const init = async () => {
             tags: ['Index'],
             validate: {
                 payload: Joi.object({
-                    picture: Joi.object().required().tag('files')
+                    picture: Joi.object().required().tag('files') // 👈 tag required for docs
                 })
             },
             payload: {
@@ -649,16 +666,16 @@ const init = async () => {
                 parse: true,
                 allow: 'multipart/form-data',
                 multipart: { output: 'stream' },
-                maxBytes: 1024 * 3_000 // 3MB
+                maxBytes: 1024 * 3000 // 3MB
             }
         }
     }, async (req) => {
-        const pic = req.payload.picture;
+        const { picture } = req.payload;
 
-        // Save the file
+        // Save the uploaded file
         await fs.writeFile(
-            path.join(__dirname, '..', 'uploads', pic.hapi.filename), 
-            pic._data
+            path.join(__dirname, '..', 'uploads', picture.hapi.filename), 
+            picture._data
         );
 
         return 'ok';
@@ -671,9 +688,8 @@ const init = async () => {
 
 init();
 ```
-We defined the format of the HTTP payload as multipart, setup a maximum size of 3MB for the file and expect it to be parsed into a stream that we will access in the controller.
-In the controller, we create a file on the server from the filename and the stream.
-Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to detect which property should contain the file and generate the correct documentation.
+
+> 📝 Tagging the field with `.tag('files')` is necessary for Kaapi to identify it as a file and document it properly.
 
 ## 📬 Messaging
 
