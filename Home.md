@@ -555,7 +555,7 @@ We defined the format of the HTTP payload as multipart, setup a maximum size of 
 In the controller, we create a file on the server from the filename and the stream.
 Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It is necessary to detect which property should contain the file and generate the correct documentation.
 
-## Messaging
+## 📬 Messaging
 
 The Messaging interface is a core abstraction in the framework that enables asynchronous communication between different parts of your application, or with external systems, via various messaging protocols (e.g., Kafka, MQTT, etc.).
 
