@@ -87,11 +87,15 @@ const init = async () => {
 init();
 ```
 
-## Logger
+## 📝 Logger
 
-### Default
+Kaapi provides built-in logging support via [Winston](https://www.npmjs.com/package/winston) but it also allows you to plug in your own logger implementation if needed.
 
-By default, __kaapi__ uses the logger [winston](https://www.npmjs.com/package/winston). It can be configured at initialization.
+### ✅ Default Logger (Winston)
+
+By default, __Kaapi__ uses Winston as its logging engine. You can configure Winston by passing loggerOptions during initialization.
+
+#### Example:
 
 ```ts
 import winston from 'winston';
@@ -106,7 +110,11 @@ const app = new Kaapi({
     host: 'localhost',
     loggerOptions: loggerOpts
 });
+```
 
+Once initialized, you can log using Kaapi's built-in logger:
+
+```ts
 app.log('DEBUGGING');
 app.log.silly('Trivial');
 app.log.debug('Explicitly DEBUGGING');
@@ -118,9 +126,11 @@ app.log.err('Exception');
 app.log.error('Exception');
 ```
 
-### Custom
+### 🔧 Custom Logger Support
 
-Another logger can be used by the framework as long as it implements the interface [ILogger](https://github.com/demingongo/kaapi/blob/ba8c818859bd39d7e8691be39bca40d11ad46e38/packages/kaapi/src/services/log.ts#L3) (`import { ILogger } from '@kaapi/kaapi'`).
+You can override the default logger by providing a custom implementation that conforms to the [ILogger](https://github.com/demingongo/kaapi/blob/ba8c818859bd39d7e8691be39bca40d11ad46e38/packages/kaapi/src/services/log.ts#L3) interface.
+
+#### `ILogger` Interface:
 
 ```ts
 interface ILogger {
@@ -135,8 +145,11 @@ interface ILogger {
     error: (...args: unknown[]) => void;
 }
 ```
+> ⚠️ When a custom `logger` is provided, the `loggerOptions` setting is ignored.
 
 By setting your own `logger`, `loggerOptions` won't be used.
+
+#### Example with a Custom Logger:
 
 ```ts
 import myLogger from './myLogger';
@@ -150,7 +163,9 @@ const app = new Kaapi({
 app.log.verbose('Wordy');
 ```
 
-You can easily create a `winston` logger that implements `ILogger` and use it wherever you need.
+### 🛠️ Creating a Custom Winston-Based Logger
+
+You can use the `createLogger` utility from Kaapi to easily create a logger based on Winston that adheres to the `ILogger` interface:
 
 ```ts
 import winston from 'winston';
