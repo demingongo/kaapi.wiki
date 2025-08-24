@@ -1,1 +1,1 @@
-- [[Home]]
+- [Welcome](Home)
