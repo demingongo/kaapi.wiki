@@ -18,7 +18,7 @@ npm install @kaapi/kaapi
 
 ## 🚀 Getting Started
 
-Kaapi is built on top of [Hapi](https://hapi.dev/), giving you full access to the Hapi ecosystem — including plugins, extensions, and familiar APIs.
+Kaapi is built on top of [Hapi](https://hapi.dev/), giving you full access to the Hapi ecosystem - including plugins, extensions, and familiar APIs.
 
 Here’s a minimal example to start a server:
 
@@ -71,7 +71,7 @@ You can return strings, objects, or use `h.response()` to customize status codes
 
 ### 🔄 Handling 404s (Not Found)
 
-To provide a custom response when no route matches, simply register a fallback route without any method or path — this acts as a **"catch-all"** route.
+To provide a custom response when no route matches, simply register a fallback route without any method or path - this acts as a **"catch-all"** route.
 
 #### Example: Custom 404 Page
 
@@ -336,8 +336,8 @@ const app = new Kaapi({
 
 #### ⚙️ Options
 
-* `strategyName` — optional custom strategy name (default: `'bearer-auth-design'`)
-* `auth.validate(request, token)` — returns `{ isValid, credentials, artifacts }`
+* `strategyName` - optional custom strategy name (default: `'bearer-auth-design'`)
+* `auth.validate(request, token)` - returns `{ isValid, credentials, artifacts }`
 * Returning a `message` prevents further auth attempts
 
 ### 🔑 Basic Auth
@@ -380,8 +380,8 @@ const app = new Kaapi({
 
 #### ⚙️ Options
 
-* `strategyName` — optional custom strategy name (default: `'basic-auth-design'`)
-* `auth.validate(request, username, password)` — returns `{ isValid, credentials, artifacts }`
+* `strategyName` - optional custom strategy name (default: `'basic-auth-design'`)
+* `auth.validate(request, username, password)` - returns `{ isValid, credentials, artifacts }`
 
 ### 🔑 API Key Auth
 
@@ -495,7 +495,7 @@ Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsaut
 | Mode       | Description                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------------- |
 | `required` | Authentication **must** succeed. The request will be rejected if not authenticated.                         |
-| `try`      | Attempts authentication. If it fails, the route **still continues** — useful when credentials are optional. |
+| `try`      | Attempts authentication. If it fails, the route **still continues** - useful when credentials are optional. |
 | `optional` | Skips authentication if credentials are not provided. Only authenticates when explicitly present.           |
 
 > 📚 See [Hapi’s official docs – route auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) for further reference.
