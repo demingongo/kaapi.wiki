@@ -616,6 +616,40 @@ You can create custom implementations of the Messaging interface for different p
 
 Each implementation should conform to the interface and handle the underlying protocol-specific logic internally.
 
+### 📦 Example Usage
+
+```ts
+// Example: Using a Kafka implementation
+
+import { Kaapi, createLogger } from '@kaapi/kaapi';
+import { KafkaMessaging, KafkaMessagingSender, KafkaMessagingSubscribeConfig } from '@kaapi/kafka-messaging';
+import { PartitionAssigners } from 'kafkajs';
+import winston from 'winston';
+
+const messaging = new KafkaMessaging({
+    brokers: ['localhost:9094'],
+    logger: createLogger({
+        level: 'debug',
+        transports: [
+            new winston.transports.Console({
+                format: winston.format.combine(
+                    winston.format.colorize(),
+                    winston.format.splat(),
+                    winston.format.simple()
+                ),
+            }),
+        ],
+    }),
+    name: 'examples-kaapi-messaging'
+});
+
+await messaging.subscribe('user.signup', (msg) => {
+  console.log('Received signup message:', msg);
+});
+
+await messaging.publish('user.signup', { id: 123, name: 'Alice' });
+```
+
 ### ✅ When to Use
 
 Use the Messaging interface when you need:
