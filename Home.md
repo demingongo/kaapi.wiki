@@ -436,7 +436,7 @@ const app = new Kaapi({
 });
 ```
 
-#### ⚙️ Options
+#### Options
 
 * `strategyName` - custom strategy name (default: `'api-key-auth-design'`)
 * `key` - name of the header / query param / cookie to extract the token from
@@ -742,7 +742,7 @@ Subscribes to a specific topic and registers a handler to process incoming messa
         - And other consumer settings.
 - **Returns**: A Promise that resolves when the subscription is successfully established.
 
-### 🔧 Implementations
+### Implementations
 
 You can create custom implementations of the Messaging interface for different protocols, such as:
 - **KafkaMessaging** - Integration with Apache Kafka
