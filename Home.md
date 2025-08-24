@@ -859,4 +859,155 @@ Use the Messaging interface when you need:
 - Event-driven or message-based communication
 - Protocol-agnostic communication that’s easy to extend or swap
 
-## Extend
+---
+
+## Extending
+
+Kaapi allows you to extend its functionality by creating **plugins**. Plugins integrate with Kaapi using the `extend()` method and provide custom routes, authentication schemes, or other features.
+
+### How to Extend
+
+You can add one or multiple plugins to your app with:
+
+```ts
+await app.extend(pluginOrPlugins);
+```
+
+* `pluginOrPlugins` can be a single plugin or an array of plugins.
+* Using `await` ensures all plugin logic (especially async operations) completes before your app continues.
+
+Alternatively, you can declare plugins at initialization:
+
+```ts
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    extend: pluginOrPlugins
+});
+```
+> ⚠️ Note: Using `extend` at init is convenient, but it does **not** wait for the plugin's `integrate()` method to finish before returning. If your plugin performs async setup (e.g., connecting to a database), prefer using `await app.extend()` after app creation.
+
+### Plugin Interface
+
+A plugin is an object implementing the `KaapiPlugin` interface:
+
+```ts
+export interface KaapiPlugin {
+    integrate(tools: KaapiTools): void | Promise<void>;
+}
+```
+
+* The core of a plugin is its `integrate` method.
+* `integrate` receives `KaapiTools` to interact with the Kaapi app.
+
+### KaapiTools: Your Integration Toolbox
+
+Inside `integrate`, you use `KaapiTools` to add routes, auth schemes, or access the underlying Hapi server:
+
+```ts
+interface KaapiTools {
+    readonly log: ILogger;
+
+    route<Refs = Hapi.ReqRefDefaults>(
+        serverRoute: KaapiServerRoute<Refs>,
+        handler?: Hapi.HandlerDecorations | Hapi.Lifecycle.Method<Refs, Hapi.Lifecycle.ReturnValue<Refs>>
+    ): this;
+
+    openapi?: KaapiOpenAPI;
+    postman?: KaapiPostman;
+
+    scheme<Refs = Hapi.ReqRefDefaults, Options extends object = {}>(
+        name: string,
+        scheme: Hapi.ServerAuthScheme<Options, Refs>
+    ): void;
+
+    strategy(
+        name: string,
+        scheme: string,
+        options?: object
+    ): void;
+
+    server: Hapi.Server;
+}
+```
+
+#### What You Can Do with `KaapiTools`
+
+* **Add routes:** Use `route()` to register new API endpoints.
+* **Add authentication schemes and strategies:** Use `scheme()` and `strategy()` for custom auth flows.
+* **Access documentation generators:** `openapi` and `postman` can help extend API docs.
+* **Log:** Use `log` for plugin-specific logging.
+* **Access Hapi server:** Full power of Hapi is available via `server`.
+
+### Example: Creating a Simple Plugin
+
+```ts
+import { KaapiPlugin } from '@kaapi/kaapi';
+
+const MyPlugin: KaapiPlugin = {
+    async integrate(tools) {
+        tools.log.info('Integrating MyPlugin');
+
+        // Add a simple route
+        tools.route(
+            {
+                method: 'GET',
+                path: '/hello',
+                options: {
+                    description: 'Returns a greeting'
+                }
+            },
+            () => 'Hello from MyPlugin!'
+        );
+
+        // Add a custom auth scheme (optional)
+        tools.scheme('custom-scheme', (server, options) => {
+            return {
+                authenticate: async (request, h) => {
+                    // Implement authentication logic here
+                    return h.authenticated({ credentials: { user: 'custom' } });
+                }
+            };
+        });
+
+        // Register an auth strategy using the scheme
+        tools.strategy('custom-strategy', 'custom-scheme');
+
+        tools.log.info('MyPlugin integrated successfully');
+    }
+};
+```
+
+### Using Your Plugin
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost'
+});
+
+await app.extend(MyPlugin);
+
+await app.listen();
+```
+
+Or at initialization:
+
+```ts
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    extend: MyPlugin
+});
+```
+
+> ✅ Use `await app.extend()` if your plugin performs async setup or depends on external services.
+
+### Summary
+
+* Implement the `KaapiPlugin` interface with an `integrate(tools: KaapiTools)` method.
+* Use `KaapiTools` to add routes, auth schemes/strategies, and access server features.
+* Register your plugin via `app.extend()` or during app initialization.
+* Prefer the `await` form when plugin setup must complete before the app starts.
