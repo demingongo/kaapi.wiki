@@ -293,7 +293,7 @@ Each design is a class that extends `AuthDesign`, and can be added via the `exte
 
 We’ll look at some built-in designs next.
 
-### 🪪 Bearer Token Auth
+### 🔑 Bearer Token Auth
 
 ```ts
 import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
