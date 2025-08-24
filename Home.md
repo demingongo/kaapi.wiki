@@ -115,15 +115,16 @@ const app = new Kaapi({
 Once initialized, you can log using Kaapi's built-in logger:
 
 ```ts
-app.log('DEBUGGING');
-app.log.silly('Trivial');
-app.log.debug('Explicitly DEBUGGING');
-app.log.verbose('Rambling');
-app.log.info('Details');
-app.log.warn('Caution');
-app.log.warning('Caution');
-app.log.err('Exception');
-app.log.error('Exception');
+app.log('Hello'); // Defaults to 'info'
+
+app.log.silly('Very detailed log');
+app.log.debug('Debugging info');
+app.log.verbose('Verbose output');
+app.log.info('General info');
+app.log.warn('Warnings');
+app.log.warning('Alias for warn');
+app.log.err('Alias for error');
+app.log.error('Errors');
 ```
 
 ### 🔧 Custom Logger Support
