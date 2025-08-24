@@ -683,90 +683,90 @@ import winston from 'winston';
  * Define the expected message structure
  */
 interface SignupMessage {
-  id: number;
-  name: string;
+    id: number;
+    name: string;
 }
 
 /**
  * Kafka consumer configuration
  */
 const SUBSCRIBE_CONFIG: KafkaMessagingSubscribeConfig = {
-  fromBeginning: false,
-  allowAutoTopicCreation: false,
-  groupId: 'my-group',
-  heartbeatInterval: 3000,
-  maxBytes: 10 * 1024 * 1024,
-  maxBytesPerPartition: 1 * 1024 * 1024,
-  maxWaitTimeInMs: 5000,
-  metadataMaxAge: 300_000,
-  minBytes: 1,
-  partitionAssigners: [PartitionAssigners.roundRobin],
-  readUncommitted: true,
-  rebalanceTimeout: 60_000,
-  retry: { retries: 5 },
-  sessionTimeout: 30_000,
+    fromBeginning: false,
+    allowAutoTopicCreation: false,
+    groupId: 'my-group',
+    heartbeatInterval: 3000,
+    maxBytes: 10 * 1024 * 1024,
+    maxBytesPerPartition: 1 * 1024 * 1024,
+    maxWaitTimeInMs: 5000,
+    metadataMaxAge: 300_000,
+    minBytes: 1,
+    partitionAssigners: [PartitionAssigners.roundRobin],
+    readUncommitted: true,
+    rebalanceTimeout: 60_000,
+    retry: { retries: 5 },
+    sessionTimeout: 30_000,
 };
 
 /**
  * Initialize Kafka messaging
  */
 const messaging = new KafkaMessaging({
-  brokers: ['localhost:9094'],
-  name: 'examples-kaapi-messaging',
-  logger: createLogger({
-    level: 'debug',
-    transports: [
-      new winston.transports.Console({
-        format: winston.format.combine(
-          winston.format.colorize(),
-          winston.format.splat(),
-          winston.format.simple()
-        ),
-      }),
-    ],
-  }),
+    brokers: ['localhost:9094'],
+    name: 'examples-kaapi-messaging',
+    logger: createLogger({
+        level: 'debug',
+        transports: [
+            new winston.transports.Console({
+                format: winston.format.combine(
+                    winston.format.colorize(),
+                    winston.format.splat(),
+                    winston.format.simple()
+                ),
+            }),
+        ],
+    }),
 });
 
 /**
  * Initialize the Kaapi app with messaging
  */
 const app = new Kaapi({
-  port: 3000,
-  host: 'localhost',
-  messaging,
+    port: 3000,
+    host: 'localhost',
+    messaging,
 });
 
 /**
  * Demonstrates how to subscribe and publish a message
  */
 async function runExample(): Promise<void> {
-  /**
-   * Option 1: Use messaging directly (standalone)
-   */
-  await messaging.subscribe<SignupMessage>('user-signup', (msg, sender: KafkaMessagingSender) => {
-    console.log('🔔 Received signup message (via messaging):', msg);
-    console.log('📦 Sender info:', sender);
-  });
+    /**
+     * Option 1: Use messaging directly (standalone)
+     */
+    await messaging.subscribe<SignupMessage>('user-signup', (msg, sender: KafkaMessagingSender) => {
+        console.log('🔔 Received signup message (via messaging):', msg);
+        console.log('📦 Sender info:', sender);
+    }, SUBSCRIBE_CONFIG);
 
-  await messaging.publish<SignupMessage>('user-signup', { id: 123, name: 'Alice' });
+    await messaging.publish<SignupMessage>('user-signup', { id: 123, name: 'Alice' });
 
-  /**
-   * Option 2: Use Kaapi app (recommended in app lifecycle)
-   */
-  await app.subscribe<SignupMessage>(
-    'user-signup',
-    (msg, sender: KafkaMessagingSender) => {
-      console.log('🔔 Received signup message (via app):', msg);
-      console.log('📦 Sender info:', sender);
-    },
-    SUBSCRIBE_CONFIG
-  );
+    /**
+     * Option 2: Use Kaapi app (recommended in app lifecycle)
+     */
+    await app.subscribe<SignupMessage>(
+        'user-signup',
+        (msg, sender: KafkaMessagingSender) => {
+            console.log('🔔 Received signup message (via app):', msg);
+            console.log('📦 Sender info:', sender);
+        },
+        SUBSCRIBE_CONFIG
+    );
 
-  await app.publish<SignupMessage>('user-signup', { id: 456, name: 'Bob' });
+    await app.publish<SignupMessage>('user-signup', { id: 456, name: 'Bob' });
 }
 
 runExample().catch((err) => {
-  console.error('❌ Messaging example failed:', err);
+    console.error('❌ Messaging example failed:', err);
 });
 ```
 
