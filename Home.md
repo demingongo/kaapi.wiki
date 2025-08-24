@@ -111,7 +111,7 @@ init();
 
 Kaapi provides built-in logging support via [Winston](https://www.npmjs.com/package/winston) but it also allows you to plug in your own logger implementation if needed.
 
-### ✅ Default Logger (Winston)
+### Default Logger (Winston)
 
 By default, __Kaapi__ uses Winston as its logging engine. You can configure Winston by passing loggerOptions during initialization.
 
@@ -452,7 +452,7 @@ const app = new Kaapi({
 
 Once an auth strategy is configured as the **default**, you can control its behavior per route.
 
-### ✅ Use Default Strategy + `mode: required`
+### Use Default Strategy + `mode: required`
 
 If you configure a global auth strategy (e.g., `try` mode), you can require authentication for specific routes by setting `auth: true`.
 
@@ -593,7 +593,7 @@ app.route({
 }, () => 'You found me!');
 ```
 
-### ✅ Joi-based Schema Generation
+### Joi-based Schema Generation
 
 Kaapi uses **Joi** validation to generate documentation for:
 * `headers`
@@ -852,7 +852,7 @@ runExample().catch((err) => {
 });
 ```
 
-### ✅ When to Use
+### When to Use
 
 Use the Messaging interface when you need:
 - Loose coupling between services/modules
