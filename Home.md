@@ -337,7 +337,7 @@ const app = new Kaapi({
 * `auth.validate(request, token)` — returns `{ isValid, credentials, artifacts }`
 * Returning a `message` prevents further auth attempts
 
-### 🔐 Basic Auth
+### 🔑 Basic Auth
 
 ```ts
 import { Kaapi, BasicAuthDesign } from '@kaapi/kaapi';
