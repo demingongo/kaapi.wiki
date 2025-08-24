@@ -173,6 +173,7 @@ import winston from 'winston';
 import { createLogger } from '@kaapi/kaapi';
 
 const myLogger = createLogger({
+    level: 'info',
     transports: [
         new winston.transports.Console({
             format: winston.format.combine(
@@ -184,8 +185,56 @@ const myLogger = createLogger({
     ],
 });
 
-myLogger.info('Facts');
+myLogger.info('Logger is working');
 ```
+
+### 🎨 Custom Formatting & Transports
+
+Winston allows powerful customization through formatters and transports.
+
+#### Example: JSON Format (for external ingestion)
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+import winston from 'winston';
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    loggerOptions: {
+        format: winston.format.combine(
+          winston.format.timestamp(),
+          winston.format.json()
+        ),
+        transports: [
+          new winston.transports.Console(),
+        ],
+    }
+});
+```
+
+#### Example: Log to File
+
+```ts
+new winston.transports.File({
+  filename: 'logs/app.log',
+  level: 'info',
+});
+```
+
+### ☁️ Integrating with External Log Platforms
+
+Since Winston supports a wide range of transports, you can easily integrate your logger with external logging platforms such as **Datadog**, **Grafana Loki**, **Logstash**, or **Elastic Stack**.
+
+To do this, simply add the appropriate Winston transport for your target platform.
+
+> 🧭 Check out the official documentation or packages for your preferred log platform to learn how to integrate it with Winston.
+
+Examples:
+
+* [winston-datadog-logs](https://www.npmjs.com/package/winston-datadog-logs)
+* [winston-loki](https://www.npmjs.com/package/winston-loki)
+* [winston-logstash](https://www.npmjs.com/package/winston-logstash)
 
 ## Auth
 
