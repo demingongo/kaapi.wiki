@@ -437,23 +437,34 @@ const app = new Kaapi({
 
 ## 📌 Using Auth in Routes
 
-You can define auth per route in two ways:
+Once an auth strategy is configured as the **default**, you can control its behavior per route.
 
-### ✅ Use default strategy (mode: `required`)
+### ✅ Use Default Strategy + `mode: required`
+
+If you configure a global auth strategy (e.g., `try` mode), you can require authentication for specific routes by setting `auth: true`.
 
 ```ts
+app.base().auth.default({
+    strategy: 'api-key-auth-design',
+    mode: 'try', // Global default: optional
+});
+
 app.route(
     {
         method: 'GET',
         path: '/profile',
-        auth: true, // same as: { mode: 'required' }
+        auth: true, // Override to: { mode: 'required' }
     },
     ({ auth: { credentials: { user } } }) =>
         `Hello ${user && 'name' in user ? user.name : 'World'}!`
 );
 ```
 
-### 🎯 Use specific strategy + mode
+> 🔒 `auth: true` is a shorthand for `{ mode: 'required' }` using the default strategy.
+
+### 🎯 Use a Specific Strategy per Route
+
+You can also define a different strategy and mode directly in the route's `options`:
 
 ```ts
 app.route(
@@ -471,6 +482,20 @@ app.route(
         `Hello ${user && 'name' in user ? user.name : 'World'}!`
 );
 ```
+
+> 🛠 This is useful when you have **multiple strategies** and want to apply them selectively.
+
+### 🔁 Auth Modes Summary *(from Hapi)*
+
+Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) as Hapi. Here's how each mode behaves:
+
+| Mode       | Description                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `required` | Authentication **must** succeed. The request will be rejected if not authenticated.                         |
+| `try`      | Attempts authentication. If it fails, the route **still continues** — useful when credentials are optional. |
+| `optional` | Skips authentication if credentials are not provided. Only authenticates when explicitly present.           |
+
+> 📚 See [Hapi’s official docs – route auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) for further reference.
 
 ## Docs
 
