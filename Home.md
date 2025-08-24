@@ -49,11 +49,13 @@ init();
 - The server is started with the method `await app.listen()`.
 - `Hapi.Server` can be retrieved from `app.base()`.
 
-## Routing
+## 🧭 Routing
 
-### Overview
+### 🚀 Overview
 
-As easy as [Hapi Routing](https://hapi.dev/tutorials/routing/).
+Kaapi routing is inspired by the simplicity of [Hapi's routing](https://hapi.dev/tutorials/routing/). You can define routes using `app.route()` by specifying the HTTP method and path, along with a handler function.
+
+#### Example
 
 ```ts
 app.route({
@@ -62,9 +64,13 @@ app.route({
 }, (request, h) => 'Hello World!');
 ```
 
-### 404 Handling
+You can return strings, objects, or use `h.response()` to customize status codes, headers, and more.
 
-The following example shows how to setup a route to return a custom 404 response.
+### 🔄 Handling 404s (Not Found)
+
+To provide a custom response when no route matches, simply register a fallback route without any method or path — this acts as a **"catch-all"** route.
+
+#### Example: Custom 404 Page
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
@@ -76,7 +82,10 @@ const init = async () => {
         host: 'localhost'
     });
 
-    app.route({}, (request, h) => h.response('404 Error! Page Not Found!').code(404));
+    // Register a fallback route (for unmatched requests)
+    app.route({}, (request, h) => {
+        return h.response('404 Error! Page Not Found!').code(404);
+    });
 
     await app.listen();
 
@@ -86,6 +95,8 @@ const init = async () => {
 
 init();
 ```
+
+> ℹ️ The empty route config `{}` matches any method and any path, so it effectively acts as a global 404 handler.
 
 ## 📝 Logger
 
