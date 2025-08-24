@@ -261,7 +261,7 @@ Examples:
 
 ---
 
-## 🔐 Authorization
+## Authorization
 
 Kaapi follows the Hapi-style **authentication model**, with support for **schemes**, **strategies**, and per-route **auth modes**.
 
@@ -306,7 +306,7 @@ Each design is a class that extends `AuthDesign`, and can be added via the `exte
 
 We’ll look at some built-in designs next.
 
-### 🔑 Bearer Token Auth
+### Bearer Token Authorization
 
 ```ts
 import { Kaapi, BearerAuthDesign } from '@kaapi/kaapi';
@@ -350,7 +350,7 @@ const app = new Kaapi({
 * `auth.validate(request, token)` - returns `{ isValid, credentials, artifacts }`
 * Returning a `message` prevents further auth attempts
 
-### 🔑 Basic Auth
+### Basic Authorization
 
 ```ts
 import { Kaapi, BasicAuthDesign } from '@kaapi/kaapi';
@@ -393,7 +393,7 @@ const app = new Kaapi({
 * `strategyName` - optional custom strategy name (default: `'basic-auth-design'`)
 * `auth.validate(request, username, password)` - returns `{ isValid, credentials, artifacts }`
 
-### 🔑 API Key Auth
+### API Key Authorization
 
 ```ts
 import { Kaapi, APIKeyAuthDesign } from '@kaapi/kaapi';
