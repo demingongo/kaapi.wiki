@@ -8,18 +8,19 @@ The __kaapi__ project is a flexible, extensible backend framework with messaging
 - **Documentation**: OpenAPI/Postman support.
 - **Type Safety**: TypeScript to ensure better maintainability and fewer runtime errors.
 
-# Installation
+## 📦 Installation
 
-You can install __kaapi__ from the npm Registry:
+Install **Kaapi** from the npm registry:
 
 ```sh
 npm install @kaapi/kaapi
 ```
 
-# Usage
+## 🚀 Getting Started
 
-__Kaapi__ is based on [Hapi](https://hapi.dev/) for the REST framework.
-That way you can still register Hapi plugins and other stuff you used with Hapi only.
+Kaapi is built on top of [Hapi](https://hapi.dev/), giving you full access to the Hapi ecosystem — including plugins, extensions, and familiar APIs.
+
+Here’s a minimal example to start a server:
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
@@ -33,7 +34,7 @@ const init = async () => {
 
     await app.listen();
 
-    const server = app.base(); // access underlying Hapi server
+    const server = app.base(); // Access the underlying Hapi server
     console.log('Server running on %s', server.info.uri);
 };
 
@@ -45,9 +46,11 @@ process.on('unhandledRejection', (err) => {
 init();
 ```
 
-- The app is an instance of `Kaapi`. 
-- The server is started with the method `await app.listen()`.
-- `Hapi.Server` can be retrieved from `app.base()`.
+### Notes
+
+* `app` is an instance of `Kaapi`.
+* Use `await app.listen()` to start the server.
+* Access the underlying `Hapi.Server` via `app.base()` if you need lower-level control.
 
 ## 🧭 Routing
 
