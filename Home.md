@@ -224,7 +224,7 @@ new winston.transports.File({
 
 ### ☁️ Integrating with External Log Platforms
 
-Since Winston supports a wide range of transports, you can easily integrate your logger with external logging platforms such as **Datadog**, **Grafana Loki**, **Logstash**, or **Elastic Stack**.
+Since Winston supports a wide range of transports, you can easily integrate your logger with external logging platforms such as **Grafana Loki**, **Logstash**, or **Elastic Stack**.
 
 To do this, simply add the appropriate Winston transport for your target platform.
 
@@ -232,9 +232,12 @@ To do this, simply add the appropriate Winston transport for your target platfor
 
 Examples:
 
-* [winston-datadog-logs](https://www.npmjs.com/package/winston-datadog-logs)
+* [@opentelemetry/winston-transport](https://www.npmjs.com/package/@opentelemetry/winston-transport)
+* [winston-elasticsearch](https://www.npmjs.com/package/winston-elasticsearch)
 * [winston-loki](https://www.npmjs.com/package/winston-loki)
 * [winston-logstash](https://www.npmjs.com/package/winston-logstash)
+
+> For production, we recommend structured JSON logs and using external agents to forward logs reliably.
 
 ## Auth
 
