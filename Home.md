@@ -16,6 +16,8 @@ Install **Kaapi** from the npm registry:
 npm install @kaapi/kaapi
 ```
 
+---
+
 ## 🚀 Getting Started
 
 Kaapi is built on top of [Hapi](https://hapi.dev/), giving you full access to the Hapi ecosystem - including plugins, extensions, and familiar APIs.
@@ -51,6 +53,8 @@ init();
 * `app` is an instance of `Kaapi`.
 * Use `await app.listen()` to start the server.
 * Access the underlying `Hapi.Server` via `app.base()` if you need lower-level control.
+
+---
 
 ## 🧭 Routing
 
@@ -100,6 +104,8 @@ init();
 ```
 
 > ℹ️ The empty route config `{}` matches any method and any path, so it effectively acts as a global 404 handler.
+
+---
 
 ## 📝 Logger
 
@@ -253,6 +259,8 @@ Examples:
 
 > For production, we recommend structured JSON logs and using external agents to forward logs reliably.
 
+---
+
 ## 🔐 Authorization
 
 Kaapi follows the Hapi-style **authentication model**, with support for **schemes**, **strategies**, and per-route **auth modes**.
@@ -288,6 +296,8 @@ app.route(
 > ✅ Useful when some routes should require authentication, while others can optionally use the credentials if provided.
 
 This is useful if some paths of your app require to be authorized and others don't but could still use the user's credentials if authenticated. 
+
+---
 
 ## 🧱 Auth Designs
 
@@ -500,6 +510,8 @@ Kaapi uses the same [auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsaut
 
 > 📚 See [Hapi’s official docs – route auth modes](https://hapi.dev/api/?v=21.3.2#-routeoptionsauthmode) for further reference.
 
+---
+
 ## 📚 API Documentation
 
 Kaapi includes built-in API documentation powered by **OpenAPI** (Swagger) — enabled by default.
@@ -690,6 +702,8 @@ init();
 ```
 
 > 📝 Tagging the field with `.tag('files')` is necessary for Kaapi to identify it as a file and document it properly.
+
+---
 
 ## 📬 Messaging
 
