@@ -404,7 +404,9 @@ const apiKeyAuthDesign = new APIKeyAuthDesign({
     },
     key: 'authorization',
 })
-  .inHeader()
+  .inHeader()                // Read token from header (default)
+  // .inQuery()              // Alternatively, read token from query string
+  // .inCookie()             // Or read token from a cookie
   .setDescription('Session token type');
 
 
@@ -423,10 +425,14 @@ const app = new Kaapi({
 
 #### ⚙️ Options
 
-* `auth.validate(request, token)` - async function returning  `{ isValid, credentials, artifacts }`
-* `headerTokenType` - optional token prefix in the header (e.g. `Session abc123`)
-* `key` - where to extract the token (e.g. `'authorization'`)
-* `.inHeader()` - tells Kaapi to look for the token in request headers
+* `strategyName` - custom strategy name (default: `'api-key-auth-design'`)
+* `key` - name of the header / query param / cookie to extract the token from
+* `auth.validate(request, token)` - async function that validates the token and returns `{ isValid, credentials, artifacts }`
+* `auth.headerTokenType` - optional token prefix in the header (e.g., `'Bearer'`, `'Session'`)
+* `.inHeader()` - read token from header (default behavior)
+* `.inQuery()` - read token from query string
+* `.inCookie()` - read token from cookie
+* `.setDescription()` - optional description (for API docs)
 
 
 ## 📌 Using Auth in Routes
