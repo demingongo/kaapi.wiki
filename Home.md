@@ -557,4 +557,25 @@ Notice that with `Joi`, we tagged the property `picture` (`.tag('files')`). It i
 
 ## Messaging
 
+The Messaging interface is a core abstraction in the framework that enables asynchronous communication between different parts of your application, or with external systems, via various messaging protocols (e.g., Kafka, MQTT, etc.).
+
+### ✨ Purpose
+
+This interface allows developers to integrate messaging systems into their applications with minimal coupling. By defining a standard contract (publish and subscribe), any messaging protocol can be supported through a custom implementation.
+
+### 🧩 Interface Definition
+
+The Messaging interface expects two main methods:
+
+`publish<T = unknown>(topic: string, message: T): Promise<void>`
+
+Publishes a message to a specific topic or channel.
+- **Parameters**:
+    - `topic` _(string)_ - The destination topic or channel.
+    - `message` _(T | unknown)_ - The payload to send (can be object, string, etc).
+- **Returns**: A Promise that resolves when the message is successfully sent.
+
+
+
+
 ## Extend
