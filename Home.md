@@ -232,10 +232,10 @@ To do this, simply add the appropriate Winston transport for your target platfor
 
 Examples:
 
-* [@opentelemetry/winston-transport](https://www.npmjs.com/package/@opentelemetry/winston-transport)
-* [winston-elasticsearch](https://www.npmjs.com/package/winston-elasticsearch)
 * [winston-loki](https://www.npmjs.com/package/winston-loki)
 * [winston-logstash](https://www.npmjs.com/package/winston-logstash)
+* [winston-elasticsearch](https://www.npmjs.com/package/winston-elasticsearch)
+* [@opentelemetry/winston-transport](https://www.npmjs.com/package/@opentelemetry/winston-transport)
 
 > For production, we recommend structured JSON logs and using external agents to forward logs reliably.
 
