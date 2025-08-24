@@ -575,7 +575,37 @@ Publishes a message to a specific topic or channel.
     - `message` _(T | unknown)_ - The payload to send (can be object, string, etc).
 - **Returns**: A Promise that resolves when the message is successfully sent.
 
+`subscribe<T = unknown>(topic: string, handler: (message: T, sender: IMessagingSender) => Promise<void> | void, conf?: IMessagingSubscribeConfig): Promise<void>`
 
+Subscribes to a specific topic and registers a handler to process incoming messages.
+- **Type Parameter**:
+    - `T` - The expected type of the message payload (defaults to `unknown`).
+- **Parameters**:
+    - `topic` _(string)_ - The topic or channel to listen to.
+    - `handler` _(function)_ - An async or sync function that receives:
+        - `message` _(T)_ - The deserialized message payload.
+        - `sender` _(IMessagingSender)_ - An object providing context about the sender or transport (e.g., to reply or acknowledge).
+    - `conf` _(IMessagingSubscribeConfig, optional)_ - Protocol-specific subscription configuration. For example, in a Kafka implementation, this can include options like:
+        - `groupId`
+        - `allowAutoTopicCreation`
+        - `sessionTimeout`
+        - And other consumer settings.
+- **Returns**: A Promise that resolves when the subscription is successfully established.
 
+### 🔧 Implementations
+
+You can create custom implementations of the Messaging interface for different protocols, such as:
+- **KafkaMessaging** - Integration with Apache Kafka
+- **MQTTMessaging** - Integration with MQTT brokers
+- **AMQPMessaging** - Support for RabbitMQ (AMQP)
+
+Each implementation should conform to the interface and handle the underlying protocol-specific logic internally.
+
+### ✅ When to Use
+
+Use the Messaging interface when you need:
+- Loose coupling between services/modules
+- Event-driven or message-based communication
+- Protocol-agnostic communication that’s easy to extend or swap
 
 ## Extend
