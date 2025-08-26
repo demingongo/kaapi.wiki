@@ -19,7 +19,7 @@ This package is ideal for quickly scaffolding OAuth2 servers in compliance with 
 
 * ✅ Modular design for OAuth2 authorization flows
 * 🔑 Support for **Authorization Code** flow with or without PKCE
-* 🔐 Support for client authentication methods (e.g., `client_secret_post`, `client_secret_basic`)
+* 🔐 Support for client authentication methods (e.g., `client_secret_post`, `client_secret_basic`, `client_secret_jwt`, `private_key_jwt`, `none`)
 * 📜 Built-in **JWKS** key exposure route
 * 📦 In-memory JWKS support for development and testing
 * 📘 Built-in OpenAPI description support
@@ -156,11 +156,71 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 * `BearerToken` (default)
 * `DPoPToken` (WIP support)
 
-### Client Auth Methods
+### Client Authentication Methods
 
-* `ClientSecretPost`
-* `ClientSecretBasic`
-* (Planned: `ClientSecretJwt`, `PrivateKeyJwt`)
+The following client authentication methods are supported out of the box:
+
+* `ClientSecretPost` – Sends `client_id` and `client_secret` in the request body.
+* `ClientSecretBasic` – Sends credentials using HTTP Basic Auth header.
+* `ClientSecretJwt` – Uses a JWT signed with the client’s secret.
+* `PrivateKeyJwt` – Uses a JWT signed with the client’s private key.
+* `none` – Public client with no authentication (e.g., mobile apps using PKCE).
+
+You can add any combination of these via:
+
+```ts
+.addClientAuthenticationMethod(new ClientSecretPost())
+.addClientAuthenticationMethod(new ClientSecretBasic())
+```
+
+They’ll be announced in the server’s OpenID configuration and used to validate incoming token requests.
+
+### `ClientSecretJwt` – Client Authentication Method
+
+`ClientSecretJwt` is an OAuth 2.0 client authentication method where the client authenticates using a JWT signed with its **client secret**. This is typically used in confidential client-server environments.
+
+#### Supported Algorithms
+
+You can specify one or more HMAC-based algorithms:
+
+* `HS256` (default)
+* `HS384`
+* `HS512`
+
+#### Example Usage
+
+```ts
+import { ClientSecretJwt } from '@kaapi/oauth2-auth-design';
+
+const clientAuthMethod = new ClientSecretJwt()
+    .addAlgorithm(ClientSecretJwt.algo.HS256) // optional: default is HS256
+    .addAlgorithm(ClientSecretJwt.algo.HS384)
+    .addAlgorithm(ClientSecretJwt.algo.HS512)
+    .getClientSecret(async (clientId, decoded, clientAssertion) => {
+        // Retrieve and return the client secret associated with the clientId
+        // This secret will be used to verify the JWT signature
+
+        console.log('Client ID:', clientId);
+        console.log('Decoded JWT:', decoded);
+        console.log('Assertion Token:', clientAssertion);
+
+        // Return a string or Uint8Array representing the secret
+        return 'super-secret-value';
+    });
+```
+
+#### Parameters in `getClientSecret(...)`
+
+| Parameter         | Type         | Description                            |
+| ----------------- | ------------ | -------------------------------------- |
+| `clientId`        | `string`     | The client identifier from the request |
+| `decoded`         | `JWTPayload` | The decoded JWT payload                |
+| `clientAssertion` | `string`     | The raw JWT provided by the client     |
+
+The function should return:
+
+* The **secret** as a `string` or `Uint8Array` (to verify the JWT signature)
+* Or `null` if the client is not recognized or validation should fail
 
 ### Utilities
 
