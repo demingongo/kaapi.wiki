@@ -1,6 +1,6 @@
 # 📦 @kaapi/kafka-messaging
 
-`@kaapi/kafka-messaging` is a lightweight wrapper around [`[kafkajs](https://github.com/tulios/kafkajs)`](https://github.com/tulios/kafkajs) that integrates with the [[Kaapi](https://github.com/demingongo/kaapi)](https://github.com/demingongo/kaapi) framework to provide a clean and consistent **message publishing and consuming interface**.
+`@kaapi/kafka-messaging` is a lightweight wrapper around [`kafkajs`](https://github.com/tulios/kafkajs) that integrates with the [`Kaapi`](https://github.com/demingongo/kaapi) framework to provide a clean and consistent **message publishing and consuming interface**.
 
 It abstracts Kafka’s producer/consumer logic and provides a simple interface to:
 
@@ -35,21 +35,57 @@ npm install @kaapi/kafka-messaging kafkajs
 ```ts
 // messaging.ts
 
+import { Kaapi, createLogger } from '@kaapi/kaapi'
 import { KafkaMessaging } from '@kaapi/kafka-messaging';
 
 const messaging = new KafkaMessaging({
     clientId: 'my-service',
     brokers: ['localhost:9092'],
-    logger: console // optional, use Kaapi ILogger
+    logger: createLogger() // optional, use Kaapi ILogger
 });
 
-// Publish a message
-await messaging.publish('my-topic', { event: 'user.created', userId: 123 });
+/**
+ * Initialize the Kaapi app with messaging
+ */
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    messaging,
+});
 
-// Subscribe to messages
-await messaging.subscribe('my-topic', async (message, sender) => {
-    console.log('Received:', message);
-    console.log('Offset:', sender.offset);
+/**
+ * Demonstrates how to subscribe and publish a message
+ */
+async function runExample(): Promise<void> {
+
+    /**
+     * Option 1: Use messaging directly (standalone)
+     */
+    // Publish a message
+    await messaging.publish('my-topic', { event: 'user.created', userId: 123 });
+
+    // Subscribe to messages
+    await messaging.subscribe('my-topic', async (message, sender) => {
+        console.log('Received:', message);
+        console.log('Offset:', sender.offset);
+    });
+
+
+    /**
+     * Option 2: Use Kaapi app (recommended in app lifecycle)
+     */
+    // Publish a message
+    await app.publish('my-topic', { event: 'user.created', userId: 456 });
+
+    // Subscribe to messages
+    await app.subscribe('my-topic', async (message, sender) => {
+        console.log('Received:', message);
+        console.log('Offset:', sender.offset);
+    });
+}
+
+runExample().catch((err) => {
+    console.error('❌ Messaging example failed:', err);
 });
 ```
 
