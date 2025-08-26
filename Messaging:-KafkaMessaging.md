@@ -59,26 +59,25 @@ const app = new Kaapi({
 async function runExample(): Promise<void> {
 
     /**
-     * Option 1: Use messaging directly (standalone)
-     */
-    // Publish a message
-    await messaging.publish('my-topic', { event: 'user.created', userId: 123 });
-
-    // Subscribe to messages
-    await messaging.subscribe('my-topic', async (message, sender) => {
-        console.log('Received:', message);
-        console.log('Offset:', sender.offset);
-    });
-
-
-    /**
-     * Option 2: Use Kaapi app (recommended in app lifecycle)
+     * Option 1: Use Kaapi app (recommended in app lifecycle)
      */
     // Publish a message
     await app.publish('my-topic', { event: 'user.created', userId: 456 });
 
     // Subscribe to messages
     await app.subscribe('my-topic', async (message, sender) => {
+        console.log('Received:', message);
+        console.log('Offset:', sender.offset);
+    });
+
+    /**
+     * Option 2: Use messaging directly (standalone)
+     */
+    // Publish a message
+    await messaging.publish('my-topic', { event: 'user.created', userId: 123 });
+
+    // Subscribe to messages
+    await messaging.subscribe('my-topic', async (message, sender) => {
         console.log('Received:', message);
         console.log('Offset:', sender.offset);
     });
