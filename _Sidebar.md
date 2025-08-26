@@ -1,4 +1,6 @@
 - [[Home]]
-- [Messaging](Home#messaging)
+- [[Authorization|Home#authorization]]
+    - [[OAuth2|Authorization-‐-OAuth2]]
+- [[Messaging|Home#messaging]]
     - [[KafkaMessaging]]
 - [[Testing]]
