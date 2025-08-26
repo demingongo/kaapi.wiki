@@ -156,6 +156,11 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 * `BearerToken` (default)
 * `DPoPToken` (WIP support)
 
+### Utilities
+
+* `getInMemoryJWKSStore()` – for local dev/test
+* `OAuth2TokenResponse` – structured response builder
+
 ### Client Authentication Methods
 
 The following client authentication methods are supported out of the box:
@@ -222,10 +227,71 @@ The function should return:
 * The **secret** as a `string` or `Uint8Array` (to verify the JWT signature)
 * Or `null` if the client is not recognized or validation should fail
 
-### Utilities
+### `PrivateKeyJwt` – Client Authentication Method
 
-* `getInMemoryJWKSStore()` – for local dev/test
-* `OAuth2TokenResponse` – structured response builder
+`PrivateKeyJwt` is a robust OAuth 2.0 client authentication method that allows the client to authenticate using a **JWT signed with its private key**. This is suitable for high-security or server-to-server use cases where public-key cryptography is preferred over shared secrets.
+
+#### Supported Algorithms
+
+The following asymmetric signing algorithms are supported:
+
+* `RS256`, `RS384`, `RS512` (RSA) (default: `RS256`)
+* `PS256`, `PS384`, `PS512` (RSA-PSS)
+* `ES256`, `ES384`, `ES512` (Elliptic Curve)
+* `EdDSA` (Ed25519)
+
+#### Example Usage
+
+```ts
+import { PrivateKeyJwt } from '@kaapi/oauth2-auth-design';
+
+const clientAuthMethod = new PrivateKeyJwt()
+    .addAlgorithm(PrivateKeyJwt.algo.RS256) // optional: default is RS256
+    .addAlgorithm(PrivateKeyJwt.algo.PS256)
+    .addAlgorithm(PrivateKeyJwt.algo.ES256)
+    .getPublicKeyForClient(async (clientId, decoded, clientAssertion) => {
+        // Retrieve and return the public key associated with the clientId
+        // This key will be used to verify the JWT's signature
+
+        console.log('Client ID:', clientId);
+        console.log('Decoded JWT:', decoded);
+        console.log('Assertion Token:', clientAssertion);
+
+        // Return a public key as one of the following:
+        // - CryptoKey (Web Crypto API)
+        // - KeyObject (Node.js crypto)
+        // - JWK (as object)
+        // - PEM or DER as string or Uint8Array
+
+        return {
+            kty: 'RSA',
+            kid: 'client-key-1',
+            use: 'sig',
+            alg: 'RS256',
+            n: '...', // modulus
+            e: '...'  // exponent
+        };
+    });
+```
+
+---
+
+### Parameters in `getPublicKeyForClient(...)`
+
+| Parameter         | Type         | Description                                 |
+| ----------------- | ------------ | ------------------------------------------- |
+| `clientId`        | `string`     | The client identifier                       |
+| `decoded`         | `JWTPayload` | The decoded JWT payload                     |
+| `clientAssertion` | `string`     | The raw signed JWT received from the client |
+
+Your handler must return one of the following key formats:
+
+* `CryptoKey` (Web Crypto, browser or Node 18+)
+* `KeyObject` (Node.js `crypto`)
+* `JWK` (JSON Web Key as an object)
+* `Uint8Array` or `string` (PEM or DER public key)
+
+Return `null` if the key is invalid or the client is unauthorized.
 
 ---
 
