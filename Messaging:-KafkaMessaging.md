@@ -39,7 +39,7 @@ import { Kaapi, createLogger } from '@kaapi/kaapi'
 import { KafkaMessaging } from '@kaapi/kafka-messaging';
 
 const messaging = new KafkaMessaging({
-    clientId: 'my-service',
+    clientId: 'kaapi-service',
     brokers: ['localhost:9092'],
     logger: createLogger() // optional, use Kaapi ILogger
 });
@@ -176,7 +176,7 @@ Returns the KafkaJS admin client.
 
 * [KafkaJS](https://github.com/tulios/kafkajs) — the underlying Kafka client
 * [Kaapi](https://github.com/demingongo/kaapi) — framework powering this abstraction
-* [[@kaapi/kaapi](https://www.npmjs.com/package/@kaapi/kaapi)](https://www.npmjs.com/package/@kaapi/kaapi)
+* [@kaapi/kaapi](https://www.npmjs.com/package/@kaapi/kaapi)
 
 ---
 
