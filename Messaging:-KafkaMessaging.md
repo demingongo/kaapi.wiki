@@ -104,6 +104,8 @@ runExample().catch((err) => {
 }
 ```
 
+> 👉 Consider using the `name` or `address` options to distinguish multiple services in the same Kafka cluster.
+
 ### KafkaMessagingSubscribeConfig (extends `ConsumerConfig`)
 
 ```ts
