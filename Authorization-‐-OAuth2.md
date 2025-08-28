@@ -58,7 +58,7 @@ export const openIDDesignV1 = OpenIDAuthDesignBuilder
     .additionalConfiguration({
         ...tokenType.configuration
     })
-    .validate(async (req, token) => {
+    .validate(async (req, { token }) => {
         if (token !== 'generated_access_token') {
             return { isValid: false };
         }
