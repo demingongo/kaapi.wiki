@@ -3,4 +3,5 @@
     - [[OAuth2|Authorization-‐-OAuth2]]
 - [[Messaging|Home#messaging]]
     - [[KafkaMessaging]]
+    - [[KafkaMessaging Design Philosophy]]
 - [[Testing]]
