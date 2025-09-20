@@ -744,7 +744,7 @@ Additional Optional Methods:
 
 `shutdown?(): Promise<unknown>`
 
-Initiates a graceful shutdown of the service. This method is invoked when the application is stopping via app.stop().
+Initiates a graceful shutdown of the service. This method is invoked when the application is stopping via `app.stop()`.
 
 ### Implementations
 
