@@ -740,6 +740,12 @@ Subscribes to a specific topic and registers a handler to process incoming messa
         - And other consumer settings.
 - **Returns**: A Promise that resolves when the subscription is successfully established.
 
+Additional Optional Methods:
+
+`shutdown?(): Promise<unknown>`
+
+Initiates a graceful shutdown of the service. This method is invoked when the application is stopping via app.stop().
+
 ### Implementations
 
 You can create custom implementations of the Messaging interface for different protocols, such as:
