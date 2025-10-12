@@ -257,24 +257,18 @@ Refreshes access tokens using valid JWT-based refresh tokens.
                     .setRefreshToken(newRefreshToken)
                     .setScope(newScope?.split(' '))
                     .setTokenType(tokenType)
+                    .setIdToken(
+                        newScope?.includes('openid') &&
+                        (await createIdToken?.({
+                            sub: user.id,
+                            name: newScope?.includes('profile') && user.name,
+                            given_name: newScope?.includes('profile') && user.given_name,
+                            email: newScope?.includes('email') && user.email
+                        }))?.token
+                    )
+            })
+    )
 ```
-
-
-```
-                .setIdToken(
-                    newScope?.includes('openid') &&
-                    (await createIdToken?.({
-                        sub: user.id,
-                        name: newScope?.includes('profile') && user.name,
-                        given_name: newScope?.includes('profile') && user.given_name,
-                        email: newScope?.includes('email') && user.email
-                    }))?.token
-                )
-        })
-)
-```
-
-````
 
 ---
 
@@ -291,7 +285,7 @@ Refreshes access tokens using valid JWT-based refresh tokens.
         admin: 'Grants administrative or elevated privileges.',
         'api.read': 'Read access to a specific API or resource group.'
     })
-````
+```
 
 ---
 
