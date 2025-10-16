@@ -27,7 +27,7 @@ This package is ideal for quickly scaffolding OAuth2 servers in compliance with 
 
 ---
 
-## Example: OpenID Authorization Code Flow
+## Example: OpenID Connect Authorization Code Flow
 
 This example sets up an OpenID Connect-compliant Authorization Code flow with:
 
@@ -39,113 +39,260 @@ This example sets up an OpenID Connect-compliant Authorization Code flow with:
 
 ```ts
 import {
-    OAuth2TokenResponse,
     BearerToken,
-    OpenIDAuthDesignBuilder,
-    ClientSecretPost,
     ClientSecretBasic,
-    getInMemoryJWKSStore
+    ClientSecretPost,
+    createInMemoryKeyStore,
+    createInMemoryReplayStore,
+    createMatchAuthCodeResult,
+    NoneAuthMethod,
+    OAuth2ErrorCode,
+    OAuth2TokenResponse,
+    OIDCAuthorizationCodeBuilder
 } from '@kaapi/oauth2-auth-design';
+
+import logger from './logger'
+import db from './database'
+import renderHtml from './render-html'
+import { decode, encode } from './encoder';
 
 const tokenType = new BearerToken();
 
-export const openIDDesignV1 = OpenIDAuthDesignBuilder
-    .create()
-    .setTokenType(tokenType)
-    .setTokenTTL(36000) // 10 hours
-    .addClientAuthenticationMethod(new ClientSecretPost())
-    .addClientAuthenticationMethod(new ClientSecretBasic())
-    .additionalConfiguration({
-        ...tokenType.configuration
-    })
-    .validate(async (req, { token }) => {
-        if (token !== 'generated_access_token') {
-            return { isValid: false };
+export default OIDCAuthorizationCodeBuilder
+    .create({ logger })
+    .setTokenType(tokenType)                                        // optional, default BearerToken
+    .setTokenTTL(3600)                                              // 1h
+    .addClientAuthenticationMethod(new ClientSecretBasic())         // client authentication methods
+    .addClientAuthenticationMethod(new ClientSecretPost())          // client authentication methods
+    .addClientAuthenticationMethod(new NoneAuthMethod())            // client authentication methods
+    .useAccessTokenJwks(true)                                       // activates JWT access token verification with JWKS
+    .jwksRoute(route => route.setPath('/.well-known/jwks.json'))    // optional, default '/oauth2/keys'
+    .setJwksKeyStore(createInMemoryKeyStore())                      // store for jwks, in-memory for dev
+    .validate(async (_, { jwtAccessTokenPayload }) => {
+        // db query
+        const user = jwtAccessTokenPayload?.type === 'user' &&
+            jwtAccessTokenPayload.sub
+            ? await db.users.findById(`${jwtAccessTokenPayload.sub}`)
+            : undefined;
+
+        // not found
+        if (!user) {
+            return { isValid: false }
         }
 
+        // authorized
         return {
             isValid: true,
             credentials: {
                 user: {
-                    sub: '248289761001',
-                    name: 'Jane Doe',
-                    given_name: 'Jane',
+                    sub: user.id,
+                    name: user.name,
+                    given_name: user.given_name,
+                    email: user.email,
+                    type: 'user'
                 }
             }
-        };
+        }
     })
-    .setJwksStore(getInMemoryJWKSStore())
-    .jwksRoute(route => route.setPath('/oauth2/v1/keys'))
-    .authorizationRoute<object, { Payload: { email: string, password: string } }>(route =>
+    .authorizationRoute<object, { Payload: { email?: string, password?: string, step?: string, submit?: string } }>(route =>
         route
-            .setPath('/oauth2/v1/authorization')
-            .setClientId('testabc')
+            .setPath('/oauth2/v2/authorize') // optional, default '/oauth2/authorize'
             .setEmailField('email')
             .setPasswordField('password')
-            .generateCode(async ({ clientId, codeChallenge, scope, nonce }, { payload: { email, password } }) => {
-                if (email === 'janed@example.com' && password === '1234') {
-                    return JSON.stringify({ clientId, codeChallenge, scope, nonce, user: '248289761001' });
+            .setGETResponseRenderer(async (context, params, req) => {
+                // db query
+                const client = await db.clients.findById(params.clientId)
+
+                // client not found
+                if (!client) {
+                    return await renderHtml('authorization-page', { context: { ...context, error: 'invalid_client' }, params, req })
                 }
 
-                return null;
+                const session = req.state['kaapisession']
+                logger.debug('session', session)
+                if (session?.user) {
+                    const user = await db.users.findById(session.user)
+                    if (user) {
+                        return renderHtml('consent-page', { params })
+                    }
+                }
+
+                return await renderHtml('authorization-page', { context, params, req })
             })
-    )
+            .setPOSTResponseRenderer(async (context, params, req) => {
+                return await renderHtml('authorization-page', { context, params, req })
+            })
+            .generateCode(async ({ clientId, codeChallenge, scope, nonce }, { payload: { email, password, step, submit }, state }, h) => {
+                // db query
+                const client = await db.clients.findById(clientId)
+
+                // client not found
+                if (!client) {
+                    return null
+                }
+
+                if (step === 'consent') {
+                    if (submit === 'allow') {
+                        // code generation
+                        const session = state.kaapisession
+                        logger.debug('session', session)
+                        if (session?.user) {
+                            // Consider storing intermediate data instead of fully encoding it into the code string (unless encrypted).
+                            return {
+                                type: 'code',
+                                value: encode({ clientId, codeChallenge, scope, nonce, user: session.user })
+                            }
+                        }
+                    }
+                    return { type: 'deny' }
+                }
+
+                // invalid payload
+                if (!email || !password) return null
+
+                // db query + password validation + code generation
+                const user = await db.users.findByCredentials(email, password)
+                if (user) {
+                    h.state('kaapisession', { user: user.id })
+                    return { type: 'continue' }
+                }
+
+                return null
+            })
+            .finalizeAuthorization(async (ctx, params, _req, h) => {
+                const matcher = createMatchAuthCodeResult({
+                    code: async () => h.redirect(`${ctx.fullRedirectUri}`),
+                    continue: async () => renderHtml('consent-page', { params }),
+                    deny: async () => h.redirect(`${ctx.fullRedirectUri}`), // use the prepared uri by the framwork
+                })
+
+                return matcher(ctx.authorizationResult)
+            }))
     .tokenRoute(route =>
         route
-            .setPath('/oauth2/v1/token')
-            .generateToken(async ({ clientId, clientSecret, code, codeVerifier, redirectUri, ttl, createIDToken }, _req) => {
-                if (!clientSecret && !codeVerifier) {
-                    return { error: 'invalid_request', error_description: 'Missing client_secret or code_verifier.' };
+            .setPath('/oauth2/token') // optional, default '/oauth2/token'
+            .generateToken(async ({
+                clientId,
+                clientSecret,
+                ttl,
+                tokenType,
+                createJwtAccessToken,
+                createIdToken,
+                code,
+                codeVerifier,
+                verifyCodeVerifier
+            }, _req) => {
+
+                const decodedCode = decode(code);
+                const scope = decodedCode.scope;
+                const codeChallenge = decodedCode.codeChallenge;
+                const userId = decodedCode.user;
+                const nonce = decodedCode.nonce;
+
+                // db query
+                const client = await db.clients.findById(clientId)
+                const user = await db.users.findById(userId)
+
+                // client or user not found
+                if (!client || !user) {
+                    return null
                 }
 
-                const accessToken = 'generated_access_token';
-                const refreshToken = 'generated_refresh_token';
-                const scope: string[] = ['openid'];
+                // secret or code verifier validation
+                if (clientSecret) {
+                    if (client.secret != clientSecret) {
+                        return { error: 'invalid_client' }
+                    }
+                } else if (codeVerifier) {
+                    if (!verifyCodeVerifier(codeVerifier, codeChallenge)) {
+                        return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code exchange' }
+                    }
+                } else {
+                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Token Request was missing the \'client_secret\' parameter.' }
+                }
 
-                return new OAuth2TokenResponse({ access_token: accessToken })
-                    .setExpiresIn(ttl)
-                    .setRefreshToken(refreshToken)
-                    .setScope(scope)
-                    .setIDToken(await createIDToken?.({
-                        sub: '248289761001',
-                        name: 'Jane Doe',
-                        email: 'janed@example.com',
-                        email_verified: true
-                    }))
-                    .setTokenType(tokenType);
-            })
-    )
-    .refreshTokenRoute('/oauth2/ac/token', async ({ refreshToken }, _req, h) => {
-        // TODO: validate refresh token
-        return h.response({ error: 'invalid_token' }).code(400);
-    })
-    .setDescription('This API uses OAuth 2 with the authentication code grant flow. [More info](https://oauth.net/2/grant-types/authorization-code/)')
+                // no token ttl
+                if (!ttl) {
+                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Missing ttl' }
+                }
+
+                try {
+                    if (createJwtAccessToken) {
+                        const { token: accessToken } = await createJwtAccessToken({
+                            sub: user.id,
+                            type: 'user'
+                        })
+                        const refreshToken = (scope?.split(' ').includes('offline_access') || undefined) && await createJwtAccessToken({
+                            sub: user.id,
+                            client_id: clientId,
+                            scope,
+                            exp: Date.now() / 1000 + 604_800, // 7 days
+
+                            type: 'refresh'
+                        })
+                        return new OAuth2TokenResponse({ access_token: accessToken })
+                            .setExpiresIn(ttl)
+                            .setRefreshToken(refreshToken?.token)
+                            .setScope(scope?.split(' '))
+                            .setTokenType(tokenType)
+                            .setIdToken(
+                                (scope?.split(' ').includes('openid') || undefined) && (await createIdToken?.({
+                                    sub: user.id,
+                                    name: (scope?.split(' ').includes('profile') || undefined) && user.name,
+                                    given_name: (scope?.split(' ').includes('profile') || undefined) && user.given_name,
+                                    email: (scope?.split(' ').includes('email') || undefined) && user.email,
+                                    nonce
+                                }))?.token
+                            ) // add id_token if scope has 'openid'
+                    }
+                } catch (err) {
+                    logger.error(err)
+                }
+
+                return null
+            }))
+    .refreshTokenRoute(route =>
+        route
+            .setPath('/oauth2/v2/token') // optional, default '/oauth2/token'
+            .generateToken(async ({ clientId, refreshToken, scope, ttl, tokenType, createJwtAccessToken, createIdToken, verifyJwt }, _req) => {
+
+                // TODO: validate refresh token and generate access token
+
+                return null
+            }))
+    .setDescription('This API uses OAuth 2 with the authorization code grant flow. [More info](https://oauth.net/2/grant-types/authorization-code/)')
     .setScopes({
-        profile: 'Access to your profile information',
-        email: 'Access to your email address',
-        offline_access: 'Access to your data when you are not connected'
+        openid: 'Required for OpenID Connect; enables ID token issuance.',
+        profile: 'Access to basic profile information such as name and picture.',
+        email: 'Access to the user\'s email address and its verification status.',
+        offline_access: 'Request a refresh token to access resources when the user is offline.',
+        read: 'Read access to protected resources.',
+        write: 'Write access to protected resources.',
+        admin: 'Grants administrative or elevated privileges.',
     })
     .build();
 ```
 
 ---
 
-## Extensibility (coming soon)
+## Supported flows
 
-The architecture supports future additions of:
+The architecture currently supports:
 
-* `ClientCredentialsAuthDesignBuilder`
-* `DeviceFlowAuthDesignBuilder`
-* `JWTBearerTokenFlowBuilder`
-* and more...
+* `OAuth2AuthorizationCodeBuilder`
+* `OAuth2ClientCredentialsBuilder`
+* `OAuth2DeviceAuthorizationBuilder`
+* `OIDCClientCredentialsBuilder`
+* `OIDCAuthorizationCodeBuilder`
+* `OIDCDeviceAuthorizationBuilder`
 
-These will follow the same design principles: configurable, pluggable, and spec-compliant.
+These follow the same design principles: configurable, pluggable, and spec-compliant.
 
 ---
 
 ## Testing Tips
 
-Because this is just configuration, you can plug this into a Kaapi app and test it using in-memory requests with `server.inject()` — no need to bind a port.
+Because this is just configuration, you can plug this into a Kaapi app and test it using in-memory requests. See [Testing](https://github.com/demingongo/kaapi/wiki/Testing).
 
 ---
 
@@ -158,7 +305,9 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 
 ### Utilities
 
-* `getInMemoryJWKSStore()` – for local dev/test
+* `createInMemoryKeyStore()` – for local dev/test
+* `createInMemoryReplayStore()` – for local dev/test
+* `createMatchAuthCodeResult`
 * `OAuth2TokenResponse` – structured response builder
 
 ### Client Authentication Methods
@@ -169,7 +318,7 @@ The following client authentication methods are supported out of the box:
 * `ClientSecretBasic` – Sends credentials using HTTP Basic Auth header.
 * `ClientSecretJwt` – Uses a JWT signed with the client’s secret.
 * `PrivateKeyJwt` – Uses a JWT signed with the client’s private key.
-* `none` – Public client with no authentication (e.g., mobile apps using PKCE).
+* `NoneAuthMethod` – Public client with no authentication (e.g., mobile apps using PKCE).
 
 You can add any combination of these via:
 
@@ -299,7 +448,5 @@ Return `null` if the key is invalid or the client is unauthorized.
 
 * [ ] Authorization Code + PKCE + DPoP
 * [ ] Client Credentials Flow
-* [ ] Resource Owner Password Credentials (ROPC)
 * [ ] Device Code Flow
-* [ ] JWT Bearer Grant
 * [ ] ID Token validation examples
