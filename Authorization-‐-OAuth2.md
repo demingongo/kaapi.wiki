@@ -331,7 +331,8 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 
 * `createInMemoryKeyStore()` – for local dev/test
 * `createInMemoryReplayStore()` – for local dev/test
-* `createMatchAuthCodeResult`
+* `createMatchAuthCodeResult` - reusable matcher function to handle different types of `AuthCodeGeneratorResult`
+* `OAuth2ErrorCode` - enumeration of standard OAuth2 error codes
 * `OAuth2TokenResponse` – structured response builder
 
 ### Client Authentication Methods
