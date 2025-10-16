@@ -273,6 +273,27 @@ export default OIDCAuthorizationCodeBuilder
     .build();
 ```
 
+Plug it into your Kaapi app like:
+
+```ts
+import oidcAuthCodeFlow from './oidc-auth-code-flow';
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    docs: {
+        host: { url: 'http://localhost:3000' }
+    }
+});
+
+await app.extend(oidcAuthCodeFlow);
+
+app.base().auth.default({
+    strategy: oidcAuthCodeFlow.getStrategyName(),
+    mode: 'try'
+});
+```
+
 ---
 
 ## Supported flows
