@@ -45,7 +45,6 @@ import {
     ClientSecretBasic,
     ClientSecretPost,
     createInMemoryKeyStore,
-    createInMemoryReplayStore,
     createMatchAuthCodeResult,
     NoneAuthMethod,
     OAuth2ErrorCode,
