@@ -314,7 +314,7 @@ These follow the same design principles: configurable, pluggable, and spec-compl
 
 ## Testing Tips
 
-Because this is just configuration, you can plug this into a Kaapi app and test it using in-memory requests. See [Testing](https://github.com/demingongo/kaapi/wiki/Testing).
+Because this is just configuration, you can plug this into a Kaapi app and test it using in-memory requests with server.inject() — no need to bind a port. See [Testing](https://github.com/demingongo/kaapi/wiki/Testing).
 
 ---
 
