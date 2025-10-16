@@ -325,7 +325,7 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 ### Token Types
 
 * `BearerToken` (default)
-* `DPoPToken` (WIP support)
+* `DPoPToken`
 
 ### Utilities
 
