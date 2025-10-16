@@ -303,12 +303,9 @@ app.base().auth.default({
 
 The architecture currently supports:
 
-* `OAuth2AuthorizationCodeBuilder`
-* `OAuth2ClientCredentialsBuilder`
-* `OAuth2DeviceAuthorizationBuilder`
-* `OIDCClientCredentialsBuilder`
-* `OIDCAuthorizationCodeBuilder`
-* `OIDCDeviceAuthorizationBuilder`
+* **Authorization Code**: `OAuth2AuthorizationCodeBuilder`, `OIDCAuthorizationCodeBuilder`
+* **Client Credentials**: `OAuth2ClientCredentialsBuilder`, `OIDCClientCredentialsBuilder`
+* **Device Authorization**: `OAuth2DeviceAuthorizationBuilder`, `OIDCDeviceAuthorizationBuilder`
 
 These follow the same design principles: configurable, pluggable, and spec-compliant.
 
