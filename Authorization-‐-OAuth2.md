@@ -278,6 +278,7 @@ export default OIDCAuthorizationCodeBuilder
 Plug it into your Kaapi app like:
 
 ```ts
+import { Kaapi } from '@kaapi/kaapi';
 import oidcAuthCodeFlow from './oidc-auth-code-flow';
 
 const app = new Kaapi({
