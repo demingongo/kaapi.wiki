@@ -461,7 +461,7 @@ Your handler must return one of the following key formats:
 
 * `CryptoKey` (Web Crypto, browser or Node 18+)
 * `KeyObject` (Node.js `crypto`)
-* `JWK` (JSON Web Key as an object, npm `jose`)
+* `JWK` (JSON Web Key as an object, Node.js `jose`)
 * `Uint8Array` or `string` (PEM or DER public key)
 
 Return `null` if the key is invalid or the client is unauthorized.
