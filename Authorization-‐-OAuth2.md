@@ -286,8 +286,10 @@ const app = new Kaapi({
     }
 });
 
+// register the auth design
 await app.extend(oidcAuthCodeFlow);
 
+// set it as default strategy
 app.base().auth.default({
     strategy: oidcAuthCodeFlow.getStrategyName(),
     mode: 'try'
