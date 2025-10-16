@@ -327,8 +327,8 @@ Because this is just configuration, you can plug this into a Kaapi app and test 
 
 ### Utilities
 
-* `createInMemoryKeyStore()` – for local dev/test
-* `createInMemoryReplayStore()` – for local dev/test
+* `createInMemoryKeyStore()` – for local dev/test, creates an in-memory JWKS key store with support for key rotation and retrieval of public/private key pairs
+* `createInMemoryReplayStore()` – for local dev/test, creates an in-memory store to detect and prevent replay attacks by tracking and expiring unique values
 * `createMatchAuthCodeResult` - reusable matcher function to handle different types of `AuthCodeGeneratorResult`
 * `MultipleFlowsBuilder` - builder utility for configuring and composing multiple OAuth2/OIDC flows with shared settings like token endpoints, JWKS, and key management
 * `OAuth2ErrorCode` - enumeration of standard OAuth2 error codes (also `StandardOAuth2ErrorCode`, `ExtendedOAuth2ErrorCode`, `OAuth2TokenErrorCode`, `DeviceFlowOAuth2ErrorCode`, `AllOAuth2ErrorCode`)
