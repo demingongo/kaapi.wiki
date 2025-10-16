@@ -254,10 +254,11 @@ export default OIDCAuthorizationCodeBuilder
             }))
     .refreshTokenRoute(route =>
         route
-            .setPath('/oauth2/v2/token') // optional, default '/oauth2/token'
+            .setPath('/oauth2/token') // optional, default '/oauth2/token'
             .generateToken(async ({ clientId, refreshToken, scope, ttl, tokenType, createJwtAccessToken, createIdToken, verifyJwt }, _req) => {
 
-                // TODO: validate refresh token and generate access token
+                // validate refresh token and generate access token as in tokenRoute
+                // ...
 
                 return null
             }))
