@@ -38,6 +38,8 @@ This example sets up an OpenID Connect-compliant Authorization Code flow with:
 * Support for ID Token generation
 
 ```ts
+// oidc-auth-code-flow.ts
+
 import {
     BearerToken,
     ClientSecretBasic,
