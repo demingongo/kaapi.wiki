@@ -2,6 +2,7 @@
 - [[Authorization|Home#authorization]]
     - [[OAuth2|Authorization-‐-OAuth2]]
        - [[Tuto 1: Overview|Authorization-‐-OAuth2-‐-Tuto-1-‐-Overview]]
+       - [[Tuto 2: Core Builder Methods|Authorization-‐-OAuth2-‐-Tuto-2-‐-Core-Builder-Methods]]
 - [[Messaging|Home#messaging]]
     - [[KafkaMessaging]]
         - [[(Design Philosophy)|KafkaMessaging Design Philosophy]]
