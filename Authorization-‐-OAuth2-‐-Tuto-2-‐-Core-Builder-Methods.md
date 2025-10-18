@@ -411,3 +411,37 @@ await app.extend(authCodeFlow);
 ```
 
 ---
+
+## `additionalConfiguration`
+
+This method is specific to OIDC builders and allows you to override the OpenID metadata served at `/.well-known/openid-configuration`. It's useful for customizing supported scopes, claims, endpoints, and token types.
+
+### Example: Overriding Metadata
+
+```ts
+OIDCAuthorizationCodeBuilder
+  .create()
+  .additionalConfiguration({
+    claims_supported: ['sub', 'name', 'email']
+  });
+```
+
+### Example: Adding DPoP Token Metadata
+
+If you're using the DPoP token type, you can inject its metadata directly:
+
+```ts
+import { DPoPToken, OIDCAuthorizationCodeBuilder } from '@kaapi/oauth2-auth-design';
+
+const tokenType = new DPoPToken().setTTL(300);
+
+OIDCAuthorizationCodeBuilder
+  .create()
+  .additionalConfiguration({
+    ...tokenType.configuration
+  });
+```
+
+This ensures your OpenID configuration reflects support for DPoP tokens.
+
+---
