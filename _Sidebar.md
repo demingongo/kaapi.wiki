@@ -3,6 +3,8 @@
     - [[OAuth2|Authorization-‐-OAuth2]]
        - [[Tuto 1: Overview|Authorization-‐-OAuth2-‐-Tuto-1-‐-Overview]]
        - [[Tuto 2: Core Builder Methods|Authorization-‐-OAuth2-‐-Tuto-2-‐-Core-Builder-Methods]]
+       - [[OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
+       - [[OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
 - [[Messaging|Home#messaging]]
     - [[KafkaMessaging]]
         - [[(Design Philosophy)|KafkaMessaging Design Philosophy]]
