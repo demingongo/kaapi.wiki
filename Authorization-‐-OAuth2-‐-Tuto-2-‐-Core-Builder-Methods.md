@@ -1,14 +1,16 @@
 # Core Builder Methods in `@kaapi/oauth2-auth-design`
 
-This section introduces the core methods shared across all builders in `@kaapi/oauth2-auth-design`. These methods are the foundation for defining, customizing, and composing OAuth2 and OIDC authentication flows.
+This section introduces the core methods shared across all builders in `@kaapi/oauth2-auth-design`. These methods are the foundation for defining, customizing, and composing OAuth2 and OpenID Connect (OIDC) authentication flows.
 
 ### 🔧 Supported Builders
 
-The architecture currently supports the following grant types and their corresponding builders:
+The following grant types and their corresponding builders are currently supported:
 
-- **Authorization Code**: `OAuth2AuthorizationCodeBuilder`, `OIDCAuthorizationCodeBuilder`
-- **Client Credentials**: `OAuth2ClientCredentialsBuilder`, `OIDCClientCredentialsBuilder`
-- **Device Authorization**: `OAuth2DeviceAuthorizationBuilder`, `OIDCDeviceAuthorizationBuilder`
+| Grant Type             | OAuth2 Builder                        | OIDC Builder                         |
+|------------------------|----------------------------------------|--------------------------------------|
+| Authorization Code     | `OAuth2AuthorizationCodeBuilder`       | `OIDCAuthorizationCodeBuilder`       |
+| Client Credentials     | `OAuth2ClientCredentialsBuilder`       | `OIDCClientCredentialsBuilder`       |
+| Device Authorization   | `OAuth2DeviceAuthorizationBuilder`     | `OIDCDeviceAuthorizationBuilder`     |
 
 ---
 
@@ -256,3 +258,156 @@ Sets the default time-to-live (TTL) for issued tokens, in seconds.
 ```
 
 This value is passed to the `generateToken` handler in `tokenRoute`.
+
+---
+
+## `setJwksKeyStore`
+
+Defines the JWKS key store implementing the `JwksKeyStore` interface. This store is responsible for:
+
+- Retrieving the active private key
+- Accessing public keys
+- Persisting new key pairs
+
+For development and testing, use the in-memory store provided by `createInMemoryKeyStore`.
+
+```ts
+import { OAuth2AuthorizationCodeBuilder, createInMemoryKeyStore } from '@kaapi/oauth2-auth-design';
+
+OAuth2AuthorizationCodeBuilder
+  .create()
+  .setJwksKeyStore(createInMemoryKeyStore());
+```
+
+---
+
+## `setJwksRotatorOptions`
+
+Configures automatic key rotation. Accepts:
+
+- `intervalMs`: rotation interval in milliseconds
+- `timestampStore`: an implementation of `JwksRotationTimestampStore` to track the last rotation
+
+Example with in-memory stores:
+
+```ts
+import { OAuth2AuthorizationCodeBuilder, createInMemoryKeyStore } from '@kaapi/oauth2-auth-design';
+
+const authCodeFlow = OAuth2AuthorizationCodeBuilder
+  .create()
+  .setJwksKeyStore(createInMemoryKeyStore())
+  .setJwksRotatorOptions({
+    intervalMs: 7.862e+9, // 91 days
+    timestampStore: createInMemoryKeyStore()
+  })
+  .build();
+
+// Initial rotation check
+authCodeFlow.checkAndRotateKeys().catch(console.error);
+
+// Periodic rotation check (every hour)
+setInterval(() => {
+  authCodeFlow.checkAndRotateKeys().catch(console.error);
+}, 3600 * 1000);
+```
+
+The `checkAndRotateKeys` method evaluates whether a new key pair should be generated and updates the key store accordingly.
+
+---
+
+## `setPublicKeyExpiry`
+
+Sets the time-to-live (TTL) for public keys in seconds. Useful when combined with key rotation to ensure old keys expire.
+
+```ts
+.setPublicKeyExpiry(8.64e+6) // 100 days
+```
+
+Example with rotation:
+
+```ts
+.setJwksRotatorOptions({
+  intervalMs: 7.862e+9, // 91 days
+  timestampStore: createInMemoryKeyStore()
+})
+.setPublicKeyExpiry(8.64e+6); // 100 days
+```
+
+---
+
+## `useAccessTokenJwks`
+
+Enables signing and verification of access tokens using the JWKS private key.
+
+```ts
+.useAccessTokenJwks(true)
+.tokenRoute(route =>
+  route.generateToken(async (params, _req) => {
+    const { token } = await params.createJwtAccessToken({
+      sub: 'user-id',
+      // additional claims...
+    });
+
+    return { access_token: token };
+  })
+)
+.validate(async (request, { jwtAccessTokenPayload, token }) => {
+  // custom validation logic
+});
+```
+
+---
+
+## `validate`
+
+Defines the logic to validate incoming access tokens. Typically used to fetch and verify user credentials.
+
+```ts
+.validate(async (request, { token }) => {
+  const user = await db.users.findByAccessToken(token);
+
+  if (!user) {
+    return { isValid: false };
+  }
+
+  return {
+    isValid: true,
+    credentials: {
+      user: {
+        sub: user.id,
+        name: user.name,
+        given_name: user.given_name,
+        email: user.email
+      }
+    }
+  };
+});
+```
+
+---
+
+## `build`
+
+Finalizes the builder configuration and returns a plugin that can be registered with your Kaapi app.
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+import { OAuth2AuthorizationCodeBuilder } from '@kaapi/oauth2-auth-design';
+
+const authCodeFlow = OAuth2AuthorizationCodeBuilder
+  .create()
+  // additional configuration...
+  .build();
+
+const app = new Kaapi({
+  port: 3000,
+  host: 'localhost',
+  docs: {
+    host: { url: 'http://localhost:3000' }
+  }
+});
+
+await app.extend(authCodeFlow);
+```
+
+---
