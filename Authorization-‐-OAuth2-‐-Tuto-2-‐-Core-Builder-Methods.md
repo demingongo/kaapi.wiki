@@ -364,6 +364,7 @@ Defines the logic to validate incoming access tokens. Typically used to fetch an
 
 ```ts
 .validate(async (request, { token }) => {
+  // Use the access token to look up the user in your database
   const user = await db.users.findByAccessToken(token);
 
   if (!user) {
