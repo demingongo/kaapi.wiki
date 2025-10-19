@@ -179,8 +179,17 @@ Exchanges the auth code for tokens, validates client secret or PKCE verifier, an
                 codeVerifier,
                 verifyCodeVerifier
             }) => {
-                const decoded = decode(code)
-                const { user: userId, scope, codeChallenge, nonce } = decoded
+                const decoded = await db.authCodes.findById(code)
+                if (!decodedCode || clientId != decodedCode.clientId) {
+                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code' }
+                }
+
+                await db.authCodes.deleteOneWithId(code)
+
+                const { user: userId, scope, codeChallenge, nonce, expiresAt } = decoded
+                if (expiresAt <= Date.now()) {
+                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code' }
+                }
 
                 const client = await db.clients.findById(clientId)
                 const user = await db.users.findById(userId)
@@ -188,8 +197,10 @@ Exchanges the auth code for tokens, validates client secret or PKCE verifier, an
 
                 if (clientSecret) {
                     if (client.secret !== clientSecret) return { error: 'invalid_client' }
-                } else if (codeVerifier && !verifyCodeVerifier(codeVerifier, codeChallenge)) {
-                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code exchange' }
+                } else if (codeVerifier) {
+                    if (!codeChallenge || !verifyCodeVerifier(codeVerifier, codeChallenge)) {
+                        return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code exchange' }
+                    }
                 } else {
                     return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Missing client_secret' }
                 }
