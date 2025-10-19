@@ -180,7 +180,7 @@ Exchanges the auth code for tokens, validates client secret or PKCE verifier, an
                 verifyCodeVerifier
             }) => {
                 const decoded = await db.authCodes.findById(code)
-                if (!decodedCode || clientId != decodedCode.clientId) {
+                if (!decoded || clientId != decoded.clientId) {
                     return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Invalid code' }
                 }
 
