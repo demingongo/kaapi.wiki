@@ -112,9 +112,20 @@ Handles both the login and consent flows.
                 if (payload.step === 'consent' && payload.submit === 'allow') {
                     const session = state.kaapisession
                     if (session?.user) {
+                        const code = encode({ clientId, scope, nonce, user: session.user, expiresAt: Date.now() + 10_000, createdAt: Date.now() });
+                        // store code and intermediate data
+                        await db.authCodes.insertOne({
+                            id: code,
+                            clientId,
+                            codeChallenge,
+                            scope,
+                            nonce,
+                            user: session.user,
+                            expiresAt: Date.now() + 10_000
+                        });
                         return {
                             type: 'code',
-                            value: encode({ clientId, codeChallenge, scope, nonce, user: session.user })
+                            value: code
                         }
                     }
                     return { type: 'deny' }
