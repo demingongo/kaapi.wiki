@@ -223,7 +223,7 @@ Refreshes access tokens using valid JWT-based refresh tokens.
 ```ts
     .refreshTokenRoute(route =>
         route
-            .setPath('/oauth2/v2/token')
+            .setPath('/oauth2/token')
             .generateToken(async ({ clientId, refreshToken, scope, ttl, tokenType, createJwtAccessToken, createIdToken, verifyJwt }) => {
                 const payload = await verifyJwt?.(refreshToken)
                 if (!payload || payload.client_id !== clientId || payload.type !== 'refresh') {
