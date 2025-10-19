@@ -36,7 +36,6 @@ import {
 
 import logger from './logger'
 import db from './database'
-import renderHtml from './render-html'
 import { decode, encode } from './encoder'
 
 const tokenType = new DPoPToken()
@@ -87,24 +86,24 @@ Handles both the login and consent flows.
             .setPath('/oauth2/v2/authorize')
             .setEmailField('email')
             .setPasswordField('password')
-            .setGETResponseRenderer(async (context, params, req) => {
+            .setGETResponseRenderer(async (context, params, req, h) => {
                 const client = await db.clients.findById(params.clientId)
                 if (!client) {
-                    return renderHtml('authorization-page', { context: { ...context, error: 'invalid_client' }, params, req })
+                    return h.view('authorization-page', { ...context, error: OAuth2ErrorCode.INVALID_CLIENT, errorMessage: 'Invalid client' }).code(400)
                 }
 
                 const session = req.state['kaapisession']
                 if (session?.user) {
                     const user = await db.users.findById(session.user)
                     if (user) {
-                        return renderHtml('consent-page', { params })
+                        return h.view('consent-page', { clientName: client.name })
                     }
                 }
 
-                return renderHtml('authorization-page', { context, params, req })
+                return h.view('authorization-page', context)
             })
-            .setPOSTResponseRenderer(async (context, params, req) => {
-                return renderHtml('authorization-page', { context, params, req })
+            .setPOSTResponseRenderer(async (context, params, req, h) => {
+                return h.view('authorization-page', context).code(context.statusCode)
             })
             .generateCode(async ({ clientId, codeChallenge, scope, nonce }, { payload, state }, h) => {
                 const client = await db.clients.findById(clientId)
@@ -132,7 +131,10 @@ Handles both the login and consent flows.
             .finalizeAuthorization(async (ctx, params, _req, h) => {
                 const matcher = createMatchAuthCodeResult({
                     code: async () => h.redirect(`${ctx.fullRedirectUri}`),
-                    continue: async () => renderHtml('consent-page', { params }),
+                    continue: async () => {
+                        const client = await db.clients.findById(params.clientId)
+                        return h.view('consent-page', { clientName: client.name })
+                    },
                     deny: async () => h.redirect(`${ctx.fullRedirectUri}`)
                 })
 
