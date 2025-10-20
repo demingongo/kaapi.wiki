@@ -89,14 +89,14 @@ Handles both the login and consent flows.
             .setGETResponseRenderer(async (context, params, req, h) => {
                 const client = await db.clients.findById(params.clientId)
                 if (!client) {
-                    return h.view('authorization-page', { 
+                    return h.view('error', { 
                         ...context, 
                         error: OAuth2ErrorCode.INVALID_CLIENT, 
                         errorMessage: 'Invalid client' 
                     }).code(400)
                 }
 
-                const session = req.state['kaapisession']
+                const session = req.state['session']
                 if (session?.user) {
                     const user = await db.users.findById(session.user)
                     if (user) {
@@ -114,7 +114,7 @@ Handles both the login and consent flows.
                 if (!client) return null
 
                 if (payload.step === 'consent' && payload.submit === 'allow') {
-                    const session = state.kaapisession
+                    const session = state.session
                     if (session?.user) {
                         const code = encode({ 
                             clientId, scope, nonce, user: session.user, expiresAt: Date.now() + 10_000, createdAt: Date.now() 
@@ -139,7 +139,7 @@ Handles both the login and consent flows.
 
                 const user = await db.users.findByCredentials(payload.email, payload.password)
                 if (user) {
-                    h.state('kaapisession', { user: user.id })
+                    h.state('session', { user: user.id })
                     return { type: 'continue' }
                 }
 
