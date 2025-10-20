@@ -3,6 +3,8 @@
     - [[OAuth2|Authorization-‐-OAuth2]]
        - [[Tuto 1: Overview|Authorization-‐-OAuth2-‐-Tuto-1-‐-Overview]]
        - [[Tuto 2: Core Builder Methods|Authorization-‐-OAuth2-‐-Tuto-2-‐-Core-Builder-Methods]]
+       - [[Tuto 3-1: OAuth2 Authorization Code Flow with authorizationRoute|Authorization-‐-OAuth2-‐-Tuto-3‐1-‐-Authorization-Code-Flow-with-authorizationRoute]]
+       - [[Tuto 3-2: Device Authorization Flow with authorizationRoute|Authorization-‐-OAuth2-‐-Tuto-3‐2-‐-Device-Authorization-Flow-with-authorizationRoute]]
        - [[OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
        - [[OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
 - [[Messaging|Home#messaging]]
