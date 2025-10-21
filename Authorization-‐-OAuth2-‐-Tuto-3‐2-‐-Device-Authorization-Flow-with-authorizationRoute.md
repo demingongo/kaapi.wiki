@@ -56,7 +56,7 @@ This builder method supports:
 
 | Method                          | Purpose                                                               |
 | ------------------------------- | --------------------------------------------------------------------- |
-| `setPath('/oauth2/devicecode')` | Sets the path for the device authorization endpoint.                  |
+| `setPath('/oauth2/devicecode')` | Sets the path for the device authorization endpoint. Default is `/oauth2/devicecode`. |
 | `generateCode(handler)`         | Implements the logic to create and return the `device_code` response. |
 
 ---
