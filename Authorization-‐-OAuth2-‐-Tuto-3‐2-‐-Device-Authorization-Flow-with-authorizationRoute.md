@@ -1,8 +1,8 @@
-# Device Authorization Flow with `authorizationRoute` (Device Code Grant)
+# OAuth2 Device Authorization Flow with `authorizationRoute`
 
-This guide explains how to implement the **OAuth2 Device Authorization Flow** using `OIDCDeviceAuthorizationBuilder` and the `authorizationRoute()` method from the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
+This guide demonstrates how to implement the **OAuth2 Device Authorization Flow** using the `OIDCDeviceAuthorizationBuilder` and its `.authorizationRoute()` method, provided by the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
 
-The Device Authorization Flow is typically used by input-constrained devices (e.g. smart TVs, CLI tools), allowing users to authenticate via a browser on a separate device.
+This flow is designed for **input-constrained devices** such as smart TVs, CLI tools, or IoT devices. It allows the user to authenticate using a separate browser-enabled device.
 
 ---
 
@@ -14,42 +14,24 @@ import {
   OIDCDeviceAuthorizationBuilder
 } from '@kaapi/oauth2-auth-design'
 
-import logger from './logger'
-import db from './database'
-import { encode } from './encoder'
-import { generateCode, VERIFICATION_URI } from './utils'
-
 export default OIDCDeviceAuthorizationBuilder
-  .create({ logger })
-  .setTokenTTL(600)
+  .create()
   .addClientAuthenticationMethod(new NoneAuthMethod())
-  .useAccessTokenJwks(true)
   .authorizationRoute(route =>
     route
       .setPath('/oauth2/devicecode')
-      .generateCode(async ({ clientId, scope }, _request) => {
-        const client = await db.clients.findById(clientId)
-        if (!client) return null
+      .generateCode(async ({ clientId, scope }, request) => {
+        // Reject invalid clients
+        // return null // Triggers 400 with { error: "invalid_client" }
 
-        const userCode = generateCode(6)
-        const deviceCode = encode({ clientId, scope, code: generateCode(24) })
-
-        const searchParams = new URLSearchParams()
-        searchParams.append('user_code', userCode)
-
-        await db.deviceTokens.insertOne({
-          id: deviceCode,
-          userCode,
-          expiresAt: Date.now() + 900_000 // 15 minutes
-        })
-
+        // On success, return a DeviceCodeResponse:
         return {
-          device_code: deviceCode,
+          device_code: 'device-code',
+          user_code: 'ABC123',
+          verification_uri: 'https://example.com/verify',
+          verification_uri_complete: 'https://example.com/verify?user_code=ABC123',
           expires_in: 900,
-          interval: 5,
-          user_code: userCode,
-          verification_uri: VERIFICATION_URI,
-          verification_uri_complete: `${VERIFICATION_URI}?${searchParams.toString()}`
+          interval: 5
         }
       })
   )
@@ -57,97 +39,162 @@ export default OIDCDeviceAuthorizationBuilder
 
 ---
 
-## `authorizationRoute` in Device Authorization Flow
+## `authorizationRoute()` Overview
 
-The `authorizationRoute()` method in this context handles the **Device Authorization Endpoint**, which issues `device_code` and `user_code` to the client device.
+In the Device Authorization Flow, the `authorizationRoute()` method defines the behavior of the **Device Authorization Endpoint**. It responds to a device's request for a `device_code` and `user_code`, allowing the user to complete authentication on a separate browser-capable device.
 
-This endpoint is typically called by a **non-browser client** (e.g. a smart TV) to begin the login flow.
+This builder method supports:
+
+* Customizing the endpoint path.
+* Validating the client and scope.
+* Generating codes.
+* Returning the response per [RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628).
 
 ---
 
 ### 🔧 Configuration Methods
 
-| Method                          | Purpose                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `setPath('/oauth2/devicecode')` | Customizes the device authorization endpoint path. Default: `/oauth2/authorize`. |
-| `generateCode()`                | Implements the logic to create and persist both `device_code` and `user_code`.   |
+| Method                          | Purpose                                                               |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `setPath('/oauth2/devicecode')` | Sets the path for the device authorization endpoint.                  |
+| `generateCode(handler)`         | Implements the logic to create and return the `device_code` response. |
 
 ---
 
-## 🧠 Flow Overview
+## 📥 `generateCode()` Handler
 
-1. **Client (Device)** calls `POST /oauth2/devicecode` with `client_id` and optional `scope`.
-2. **Server** responds with:
+This method is called whenever a device initiates a device authorization request. It must validate the client and return a properly structured response containing a `device_code`, `user_code`, and verification URLs.
 
-   * `device_code` (used by the device to poll the token endpoint)
-   * `user_code` (displayed to the user)
-   * `verification_uri` (where the user enters the code)
-   * `verification_uri_complete` (auto-filled link for convenience)
-3. **User** navigates to the verification URI on a browser-enabled device and enters the code.
-4. **Device** polls the token endpoint using `device_code` until user authenticates or code expires.
+### Parameters
+
+```ts
+.generateCode(async (params, request) => { ... })
+```
+
+| Parameter | Type                                   | Description                                                            |
+| --------- | -------------------------------------- | ---------------------------------------------------------------------- |
+| `params`  | `{ clientId: string; scope?: string }` | Contains input from the device authorization request.        |
+| `request` | `Request`                              | The raw request object. Use this to access headers, metadata, IP, etc. |
+
+#### `params` Object Fields
+
+| Field      | Type      | Description                                             |
+| ---------- | --------- | ------------------------------------------------------- |
+| `clientId` | `string`  | The client initiating the device authorization request. |
+| `scope`    | `string?` | (Optional) Space-delimited list of scopes requested.    |
 
 ---
 
-## 🔐 `generateCode` Handler
+### ✅ Return Value (DeviceCodeResponse)
 
-The `generateCode()` function implements the logic to:
+When the client is valid and the request is accepted, return an object matching the OAuth2 Device Authorization spec:
 
-* Validate the client.
-* Generate and encode both `user_code` and `device_code`.
-* Persist the token/session metadata.
-* Return the full response object expected by the OAuth2 Device Authorization specification.
+```ts
+return {
+  device_code: 'device-code',                          // Opaque code used by the device to poll the token endpoint
+  user_code: 'ABC123',                                 // Short code shown to the user
+  verification_uri: 'https://example.com/verify',      // URI the user navigates to
+  verification_uri_complete: 'https://example.com/verify?user_code=ABC123', // URI with code prefilled
+  expires_in: 900,                                     // Lifetime in seconds (e.g. 900s = 15 min)
+  interval: 5                                          // Recommended polling interval in seconds
+}
+```
 
-### Example Return:
+#### ❌ Invalid Clients
+
+Return `null` to respond with:
 
 ```json
 {
-  "device_code": "base64encodedcode",
-  "user_code": "ABC123",
-  "verification_uri": "https://example.com/verify",
-  "verification_uri_complete": "https://example.com/verify?user_code=ABC123",
-  "expires_in": 900,
-  "interval": 5
+  "error": "invalid_client"
 }
 ```
 
 ---
 
-## 🗃️ Data Persistence
-
-You must persist the `device_code`, `user_code`, and expiration data in a durable store (e.g., MongoDB, Redis) so the token polling endpoint can retrieve and validate them.
-
----
-
 ## 🔐 Client Authentication
 
-In this example, client authentication is handled using:
+In the example:
 
 ```ts
 .addClientAuthenticationMethod(new NoneAuthMethod())
 ```
 
-This means **no authentication method is required**, which is suitable for public clients like smart TVs or CLI tools.
+This allows **public clients** (like TVs or CLI tools) to use the endpoint without authentication. For confidential clients, you can use:
 
-You can replace it with `ClientSecretBasic` or `ClientSecretPost` for confidential clients.
+```ts
+.addClientAuthenticationMethod(new ClientSecretBasic())
+.addClientAuthenticationMethod(new ClientSecretPost())
+```
 
 ---
 
-## ⏳ Token Polling and Completion (not in this example)
+## 🧠 Flow Recap
 
-While `authorizationRoute()` defines how the device gets a `device_code`, the **token polling endpoint** (not shown here) must:
+1. **Device** sends a `POST /oauth2/devicecode` request with:
 
-* Accept the `device_code`
-* Check if the user has authorized it
-* Issue the access token if approved
+   * `client_id`
+   * `scope` (optional)
 
-That part is typically handled by the `.tokenRoute()` builder method.
+2. **Server** responds with:
+
+   * `device_code`
+   * `user_code`
+   * `verification_uri`
+   * `verification_uri_complete`
+   * `expires_in`
+   * `interval`
+
+3. **User** navigates to the verification URI and enters the `user_code`.
+
+4. **Device** polls the token endpoint using the `device_code` until:
+
+   * The user authorizes it (token issued)
+   * Or it expires
+
+---
+
+## 🗃️ Persistence Requirements
+
+You **must persist** the following:
+
+| Field         | Purpose                                              |
+| ------------- | ---------------------------------------------------- |
+| `device_code` | Used to poll the token endpoint.                     |
+| `user_code`   | Shown to the user for browser input.                 |
+| `expires_at`  | Expiration timestamp to prevent re-use.              |
+| `client_id`   | Who initiated the request.                           |
+| `scope`       | Scopes requested for the session.                    |
+| `status`      | Whether the user has approved or denied the request. |
+
+Use a durable store like a database or in-memory cache (e.g., Redis) to track the session lifecycle.
+
+---
+
+## ⏳ Polling (Handled Elsewhere)
+
+The `authorizationRoute()` only covers issuing the device and user codes. It does **not** handle token polling.
+
+Use `.tokenRoute()` to implement the token endpoint, where:
+
+* Devices poll with `device_code`
+* Server checks authorization status
+* Issues access token if approved
 
 ---
 
 ## Summary
 
-The `authorizationRoute()` in the Device Authorization Flow provides a minimal and secure way for devices with limited input to start an authentication session. It generates and persists device and user codes, which are used to link the device session with the user's identity via a separate verification interface.
+The `authorizationRoute()` method for the Device Authorization Flow is responsible for:
 
-The `OAuth2DeviceAuthorizationBuilder.authorizationRoute()` is structurally identical to the OIDC version.
+* Validating incoming device requests
+* Generating secure `device_code` and `user_code`
+* Returning a complete response that guides the user to verify their identity
+
+It's designed to work seamlessly with constrained devices, while keeping the authentication process user-friendly and secure.
+
+The `authorizationRoute()` method works the same way for both `OAuth2DeviceAuthorizationBuilder` and `OIDCDeviceAuthorizationBuilder`.
 
 ---
+
+👉 Next: [[Implement the token endpoint|Authorization-‐-OAuth2-‐-Tuto-4-‐-Token-Issuance-with-tokenRoute]] to support polling with `device_code`.
