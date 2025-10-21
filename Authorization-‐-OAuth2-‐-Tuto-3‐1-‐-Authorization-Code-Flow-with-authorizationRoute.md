@@ -2,7 +2,7 @@
 
 This guide demonstrates how to implement an OpenID Connect (OIDC) Authorization Code flow using the `OIDCAuthorizationCodeBuilder` from the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
 
-The `authorizationRoute` method defines the core logic for handling both login and consent steps within the authorization process.
+The `authorizationRoute()` method defines the full logic for managing login, consent, and authorization code issuance within the authorization process.
 
 ---
 
@@ -18,12 +18,8 @@ import {
   OIDCAuthorizationCodeBuilder
 } from '@kaapi/oauth2-auth-design'
 
-import logger from './logger'
-import db from './database'
-import { encode } from './encoder';
-
 export default OIDCAuthorizationCodeBuilder
-  .create({ logger })
+  .create()
   .setTokenTTL(3600)
   .addClientAuthenticationMethod(new ClientSecretBasic())
   .addClientAuthenticationMethod(new ClientSecretPost())
@@ -31,67 +27,55 @@ export default OIDCAuthorizationCodeBuilder
   .useAccessTokenJwks(true)
   .authorizationRoute<object, { Payload: { email?: string, password?: string, step?: string, submit?: string } }>(route =>
     route
-      .setPath('/oauth2/v2/authorize')
+      .setPath('/oauth2/authorize')
       .setEmailField('email')
       .setPasswordField('password')
 
       .setGETResponseRenderer(async (context, params, req, h) => {
-        const client = await db.clients.findById(params.clientId)
-        if (!client) {
+        const { clientId } = params
+
+        const isClientValid = true // placeholder: validate your client here
+        const isUserLoggedIn = false // placeholder: read from session or cookie
+
+        if (!isClientValid) {
           return h.view('error', {
-            ...context,
             error: OAuth2ErrorCode.INVALID_CLIENT,
             errorMessage: 'Invalid client'
           }).code(400)
         }
 
-        const session = req.state['session']
-        if (session?.user) {
-          const user = await db.users.findById(session.user)
-          if (user) {
-            return h.view('consent-page', { clientName: client.name })
-          }
+        if (isUserLoggedIn) {
+          return h.view('consent-page', { clientId })
         }
 
-        return h.view('authorization-page', context)
+        return h.view('authorization-page', {
+          emailField: context.emailField,
+          passwordField: context.passwordField
+        })
       })
 
-      .setPOSTErrorRenderer(async (context, _params, _req, h) => {
+      .setPOSTErrorRenderer(async (context, params, req, h) => {
         return h.view('authorization-page', context).code(context.statusCode)
       })
 
-      .generateCode(async ({ clientId, codeChallenge, scope, nonce }, { payload, state }, h) => {
-        const client = await db.clients.findById(clientId)
-        if (!client) return null
+      .generateCode(async (params, req, h) => {
+        const { payload, state } = req
 
+        // Consent step
         if (payload.step === 'consent' && payload.submit === 'allow') {
-          const session = state.session
-          if (session?.user) {
-            const code = encode({
-              clientId, scope, nonce, user: session.user,
-              expiresAt: Date.now() + 10_000, createdAt: Date.now()
-            })
-
-            await db.authCodes.insertOne({
-              id: code,
-              clientId,
-              codeChallenge,
-              scope,
-              nonce,
-              user: session.user,
-              expiresAt: Date.now() + 10_000
-            })
-
-            return { type: 'code', value: code }
+          const userId = state.session?.user
+          if (userId) {
+            const generatedCode = 'auth-code-for-user' // generate and persist your code
+            return { type: 'code', value: generatedCode }
           }
+
           return { type: 'deny' }
         }
 
-        if (!payload.email || !payload.password) return null
-
-        const user = await db.users.findByCredentials(payload.email, payload.password)
-        if (user) {
-          h.state('session', { user: user.id })
+        // Login step
+        const { email, password } = payload
+        if (email === 'user@example.com' && password === 'password') {
+          h.state('session', { user: 'user-id' }) // store user in session
           return { type: 'continue' }
         }
 
@@ -100,12 +84,9 @@ export default OIDCAuthorizationCodeBuilder
 
       .finalizeAuthorization(async (ctx, params, _req, h) => {
         const matcher = createMatchAuthCodeResult({
-          code: async () => h.redirect(`${ctx.fullRedirectUri}`),
-          continue: async () => {
-            const client = await db.clients.findById(params.clientId)
-            return h.view('consent-page', { clientName: client.name })
-          },
-          deny: async () => h.redirect(`${ctx.fullRedirectUri}`)
+          code: async () => h.redirect(ctx.fullRedirectUri),
+          continue: async () => h.view('consent-page', { clientId: params.clientId }),
+          deny: async () => h.redirect(ctx.fullRedirectUri)
         })
 
         return matcher(ctx.authorizationResult)
@@ -115,113 +96,138 @@ export default OIDCAuthorizationCodeBuilder
 
 ---
 
-## `authorizationRoute` Explained
+## `authorizationRoute()` Overview
 
-The `authorizationRoute()` method defines the full lifecycle of the **authorization endpoint**, handling login, consent, and code generation for the **Authorization Code Flow**.
+The `authorizationRoute()` method defines the complete behavior of the **authorization endpoint**, from login to consent and code issuance. It coordinates login handling, user consent, and authorization code generation as required by the OAuth2 Authorization Code flow and OpenID Connect specifications.
+
+The builder supports customization through various lifecycle methods.
 
 ---
 
 ### 🔧 Configuration Methods
 
-| Method                            | Purpose                                                                    |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| `setPath('/oauth2/v2/authorize')` | Sets the authorization endpoint path. Default is `/oauth2/authorize`.      |
-| `setEmailField('email')`          | Defines the field name for the user's email input in the login payload.    |
-| `setPasswordField('password')`    | Defines the field name for the user's password input in the login payload. |
+| Method                            | Purpose                                                                          |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `setPath('/oauth2/authorize')` | Defines the path for the authorization endpoint. Default is `/oauth2/authorize`. |
+| `setEmailField(field)`            | Defines the field name used to capture the user’s email during login.            |
+| `setPasswordField(field)`         | Defines the field name used to capture the password during login.                |
 
 ---
 
-### 📥 `setGETResponseRenderer`
+### 🧾 `params` Object
 
-Handles GET requests to the authorization endpoint — typically used to render the login or consent form.
+The `params` argument is provided to each handler and contains only a **subset** of parsed query parameters from the authorization request. These are already validated by the package and mapped to specific fields:
 
-* Validates client by `clientId`.
-* If the user is already logged in (via session), renders a consent page.
-* Otherwise, shows the login page.
+| Field           | Description                                      |
+| --------------- | ------------------------------------------------ |
+| `clientId`      | The client making the request.                   |
+| `redirectUri`   | Redirect URI to return the authorization result. |
+| `responseType`  | Expected response type (typically `code`).       |
+| `scope`         | Space-delimited scopes requested.                |
+| `codeChallenge` | PKCE code challenge, if provided.                |
+| `nonce`         | Nonce parameter used in OIDC.                    |
+| `state`         | Opaque value sent by the client to maintain state between the request and callback.                  |
 
----
-
-### 📤 `setPOSTErrorRenderer`
-
-Handles failed login or invalid payloads submitted to the authorization endpoint.
-
-* Renders the login form again with appropriate error context/status.
-
----
-
-### 🔐 `generateCode`
-
-Main handler for form submissions (POST):
-
-* **Consent Step**: If `payload.step === 'consent'` and user clicked "allow", a code is generated and stored in the DB.
-* **Login Step**: Authenticates user via `email` and `password`.
-
-  * On success: session is created, and flow continues to consent.
-  * On failure or invalid input: returns `null` to trigger `setPOSTErrorRenderer`.
-
-**Return Values:**
-
-| Type         | Behavior                                                   |
-| ------------ | ---------------------------------------------------------- |
-| `'code'`     | Code was successfully generated. Redirect will occur.      |
-| `'continue'` | Proceed to the next step (e.g., show consent screen).      |
-| `'deny'`     | User denied access. Redirect with error.                   |
-| `null`       | Failed login or invalid input. Triggers fallback renderer. |
+This object does **not** contain raw query parameters or payloads. You should use the `request` argument to access full query/body details if needed.
 
 ---
 
-### ✅ `finalizeAuthorization`
+### 🧾 `context` Object
 
-Finalizes the authorization flow by mapping the result returned by `generateCode()`.
+Each lifecycle method receives a `context` object, but its structure depends on which method you're in:
 
-Uses `createMatchAuthCodeResult` to match the result and define what to return:
+#### In `setGETResponseRenderer` and `setPOSTErrorRenderer`
 
-| Result       | Action                                          |
-| ------------ | ----------------------------------------------- |
-| `'code'`     | Redirect to the client with authorization code. |
-| `'continue'` | Show the consent page again.                    |
-| `'deny'`     | Redirect to client with access denied error.    |
+| Field           | Description                                       |
+| --------------- | ------------------------------------------------- |
+| `emailField`    | Name of the field used for email input.           |
+| `passwordField` | Name of the field used for password input.        |
+| `statusCode`    | (In `setPOSTErrorRenderer`) Response status code. |
+| `error`         | (Optional) OAuth2 error code.                     |
+| `errorMessage`  | (Optional) Error description.                     |
 
----
-
-## 🧠 Session Management
-
-Sessions are used to persist the authenticated user between login and consent steps. The session is stored using `h.state('session', ...)`.
+Used mainly for rendering UI templates (e.g. login form or error display).
 
 ---
 
-## 🗃️ Data Storage
+#### In `finalizeAuthorization`
 
-* **Users**: Fetched by credentials or session ID.
-* **Clients**: Verified via `clientId` param.
-* **Auth Codes**: Persisted in the DB with related metadata.
+| Field                 | Description                                        |
+| --------------------- | -------------------------------------------------- |
+| `authorizationResult` | The result returned by `generateCode()`. One of: `'code'`, `'continue'`, `'deny'`.          |
+| `fullRedirectUri`     | Fully constructed URI for client redirection.      |
+| `emailField`          | Field name for email (from earlier configuration). |
+| `passwordField`       | Field name for password.                           |
 
----
-
-## 🛡️ Security Features
-
-* **Client Authentication**: Supports `ClientSecretBasic`, `ClientSecretPost`, and `NoneAuthMethod`.
-* **JWT Access Token Verification**: Enabled via `.useAccessTokenJwks(true)`.
+This context is used to determine how to finalize the user's decision and redirect appropriately.
 
 ---
 
-## 🔁 Flow Overview
+### 📥 `setGETResponseRenderer()`
 
-1. **GET `/oauth2/v2/authorize`**
-   → Login form rendered
+This method handles GET requests to the authorization endpoint.
 
-2. **POST `/oauth2/v2/authorize` with credentials**
-   → Authenticated → session created → consent page shown
+You typically use this to validate the client ID and either show the login form or, if the user is already authenticated (via session or cookies), display a consent page. The `context` provides helper fields like `emailField` and `passwordField` for use in rendering the login UI.
 
-3. **POST with consent step**
-   → Code generated → redirected to client
+---
+
+### ❌ `setPOSTErrorRenderer()`
+
+Executed when form submissions (POST requests) fail validation or credentials are missing. This renderer displays the login page again, using the same context that failed.
+
+---
+
+### 🔐 `generateCode()`
+
+Processes POST requests to handle user authentication and consent logic, returning the next step in the authorization process. It supports four return types:
+
+| Return Type            | Behavior                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `{ type: 'code', value: string }`     | Issues a valid authorization code, which the client can exchange for tokens.                     |
+| `{ type: 'continue' }` | Indicates the login succeeded and consent step should follow.                 |
+| `{ type: 'deny' }`     | Indicates the user denied the request. Redirect will include error `access_denied`.           |
+| `null`                 | Indicates an invalid login or bad payload. Triggers `setPOSTErrorRenderer()`. |
+
+This method receives both the parsed `params` and the full request payload. You are free to plug in any storage logic to verify credentials, manage sessions, and issue codes.
+
+---
+
+### 🚪 `finalizeAuthorization()`
+
+This final handler determines how to complete the flow after `generateCode()` has run.
+
+It maps the result using the `createMatchAuthCodeResult()` helper, which defines what to do for each result type (`code`, `continue`, `deny`). The `fullRedirectUri` is already constructed for you with the appropriate query parameters.
+
+---
+
+## 🔐 Sessions
+
+The example demonstrates storing the user in a session using `h.state('session', ...)`. This allows the flow to persist the authenticated user between login and consent steps. How you implement session storage is fully customizable.
+
+---
+
+## 🔁 Flow Recap
+
+1. **GET `/oauth2/authorize`**
+   → Validates the client and shows either the login form or the consent page.
+
+2. **POST `/oauth2/authorize` with credentials**
+   → Authenticates the user. If successful, proceeds to the consent page.
+
+3. **POST `/oauth2/authorize` with consent**
+   → Issues the authorization code and redirects to the client’s `redirect_uri`.
 
 ---
 
 ## Summary
 
-The `authorizationRoute()` is a comprehensive and extensible way to handle the OAuth2/OIDC authorization code flow, with clearly defined steps for rendering pages, authenticating users, handling consent, and issuing authorization codes.
+The `authorizationRoute()` method provides complete control over how the authorization endpoint behaves in the Authorization Code flow. You define how the login and consent steps are rendered and handled, including how the authorization code is issued and returned to the client for token exchange.
 
-The `OAuth2AuthorizationCodeBuilder.authorizationRoute()` is structurally identical to the OIDC version.
+This pattern is designed for full extensibility, allowing you to plug in any session, storage, or UI logic while remaining compliant with OAuth2 and OpenID Connect standards.
+
+The `authorizationRoute()` method works the same way for both `OAuth2AuthorizationCodeBuilder` and `OIDCAuthorizationCodeBuilder`.
 
 ---
+
+👉 Next: [[Implement the token endpoint|Authorization-‐-OAuth2-‐-Tuto-4-‐-Token-Issuance-with-tokenRoute]] to exchange the authorization code for tokens.
+
