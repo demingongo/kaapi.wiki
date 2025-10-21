@@ -24,7 +24,6 @@ export default OIDCAuthorizationCodeBuilder
   .addClientAuthenticationMethod(new ClientSecretBasic())
   .addClientAuthenticationMethod(new ClientSecretPost())
   .addClientAuthenticationMethod(new NoneAuthMethod())
-  .useAccessTokenJwks(true)
   .authorizationRoute<object, { Payload: { email?: string, password?: string, step?: string, submit?: string } }>(route =>
     route
       .setPath('/oauth2/authorize')
