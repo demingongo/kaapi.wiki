@@ -106,7 +106,7 @@ Handles both the login and consent flows.
 
                 return h.view('authorization-page', context)
             })
-            .setPOSTResponseRenderer(async (context, params, req, h) => {
+            .setPOSTErrorRenderer(async (context, params, req, h) => {
                 return h.view('authorization-page', context).code(context.statusCode)
             })
             .generateCode(async ({ clientId, codeChallenge, scope, nonce }, { payload, state }, h) => {
