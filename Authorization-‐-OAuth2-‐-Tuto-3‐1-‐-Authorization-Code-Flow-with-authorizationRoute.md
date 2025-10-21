@@ -20,7 +20,6 @@ import {
 
 export default OIDCAuthorizationCodeBuilder
   .create()
-  .setTokenTTL(3600)
   .addClientAuthenticationMethod(new ClientSecretBasic())
   .addClientAuthenticationMethod(new ClientSecretPost())
   .addClientAuthenticationMethod(new NoneAuthMethod())
