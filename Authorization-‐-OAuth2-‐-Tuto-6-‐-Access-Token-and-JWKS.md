@@ -323,7 +323,7 @@ Below is a diagram summarizing JWT access token behavior:
         +-------------------+
         |  Resource Server  |
         |                   |
-        |  If JWT token:    |
+        |  useAccessTokenJwks(true)
         |  - Verify signature using JWKS public key
         |  - Extract claims
         |  - Validate via validate() method
