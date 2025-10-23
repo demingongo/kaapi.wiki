@@ -7,6 +7,7 @@
        - [[Tuto 3-2: Device Authorization Flow with authorizationRoute|Authorization-‐-OAuth2-‐-Tuto-3‐2-‐-Device-Authorization-Flow-with-authorizationRoute]]
        - [[Tuto 4: Token Issuance with tokenRoute|Authorization-‐-OAuth2-‐-Tuto-4-‐-Token-Issuance-with-tokenRoute]]
        - [[Tuto 5: Token Refresh Flow with refreshTokenRoute|Authorization-‐-OAuth2-‐-Tuto-5-‐-Token-Refresh-Flow-with-refreshTokenRoute]]
+       - [[Tuto 6: Access Token and JWKS|Authorization-‐-OAuth2-‐-Tuto-6-‐-Access-Token-and-JWKS]]
        - [[OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
        - [[OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
 - [[Messaging|Home#messaging]]
