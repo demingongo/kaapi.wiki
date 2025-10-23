@@ -290,3 +290,60 @@ If you prefer **opaque tokens**, skip `useAccessTokenJwks(true)` and validate to
 * Supported across all flows: **Authorization Code**, **Client Credentials**, and **Device Authorization**.
 
 ---
+
+## 📊 Token Flow Overview
+
+Below is a diagram summarizing JWT access token behavior:
+
+```
+        +-------------------+
+        |   OAuth2/OIDC     |
+        |  Authorization    |
+        |    Server         |
+        +-------------------+
+                 |
+                 | Generates JWT access token using
+                 | createJwtAccessToken() / createIdToken()
+                 |  (signed with JWKS private key)
+                 v
+        +-------------------+
+        |  Access Token     |
+        |  (JWT signed)     |
+        +-------------------+
+                 |
+                 | Sent to Client
+                 v
+        +-------------------+
+        |      Client       |
+        +-------------------+
+                 |
+                 | Uses token to access
+                 | protected resource
+                 v
+        +-------------------+
+        |  Resource Server  |
+        |                   |
+        |  If JWT token:    |
+        |  - Verify signature using JWKS public key
+        |  - Extract claims
+        |  - Validate via validate() method
+        |                   |
+        +-------------------+
+                 ^
+                 | JWKS Endpoint exposes public keys
+                 | (/oauth2/keys or custom path)
+                 |
+        +-------------------+
+        |   JWKS Key Store  |
+        |  (private + public|
+        |   keys, rotation) |
+        +-------------------+
+                 |
+                 | Periodic rotation / TTL management
+                 v
+        +-------------------+
+        |  Rotated Keys     |
+        +-------------------+
+```
+
+---
