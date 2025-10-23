@@ -364,21 +364,23 @@ Defines the logic to validate incoming access tokens. Typically used to fetch an
 
 ```ts
 .validate(async (request, { token }) => {
-  // Use the access token to look up the user in your database
-  const user = await db.users.findByAccessToken(token);
+  // Verify that the token is known, valid, and not expired
+  // (for example by checking a database, cache, or JWT claims)
 
-  if (!user) {
+  const isValidToken = Boolean(token); // replace with your actual validation logic
+
+  if (!isValidToken) {
     return { isValid: false };
   }
 
+  // Attach credentials that will be available in request.auth.credentials
   return {
     isValid: true,
     credentials: {
       user: {
-        sub: user.id,
-        name: user.name,
-        given_name: user.given_name,
-        email: user.email
+        sub: '12345',
+        name: 'John Doe',
+        email: 'john@example.com'
       }
     }
   };
