@@ -84,7 +84,7 @@ Handles both the login and consent flows.
     .authorizationRoute(route =>
         route
             .setPath('/oauth2/v2/authorize')
-            .setEmailField('email')
+            .setUsernameField('email')
             .setPasswordField('password')
             .setGETResponseRenderer(async (context, params, req, h) => {
                 const client = await db.clients.findById(params.clientId)
