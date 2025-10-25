@@ -8,6 +8,7 @@
        - [[Tuto 4: Token Issuance with tokenRoute|Authorization-‐-OAuth2-‐-Tuto-4-‐-Token-Issuance-with-tokenRoute]]
        - [[Tuto 5: Token Refresh Flow with refreshTokenRoute|Authorization-‐-OAuth2-‐-Tuto-5-‐-Token-Refresh-Flow-with-refreshTokenRoute]]
        - [[Tuto 6: Access Token and JWKS|Authorization-‐-OAuth2-‐-Tuto-6-‐-Access-Token-and-JWKS]]
+       - [[Tuto 7: Multiple Flows Builder|Authorization-‐-OAuth2-‐-Tuto-7-‐-MultipleFlowsBuilder]]
        - [[OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
        - [[OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
 - [[Messaging|Home#messaging]]
