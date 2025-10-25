@@ -11,6 +11,7 @@
        - [[Tuto 7: Multiple Flows Builder|Authorization-‐-OAuth2-‐-Tuto-7-‐-Multiple-Flows-Builder]]
        - [[OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
        - [[OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
+       - [[Example: OIDC Device Authorization|Authorization-‐-OIDC-Device-Authorization]]
 - [[Messaging|Home#messaging]]
     - [[KafkaMessaging]]
         - [[(Design Philosophy)|KafkaMessaging Design Philosophy]]
