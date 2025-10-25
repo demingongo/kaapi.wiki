@@ -1,6 +1,6 @@
 # MultipleFlowsBuilder
 
-`MultipleFlowsBuilder` is a Kaapi helper class designed to manage **multiple OAuth2/OpenID Connect flows in a single authorization server**. It allows developers to define different flows (e.g., Client Credentials, Device Authorization, Authorization Code) while **reusing common endpoints** such as `/token` and `/jwks.json`.
+`MultipleFlowsBuilder` is a helper class designed to manage **multiple OAuth2/OpenID Connect flows in a single authorization server**. It allows developers to define different flows (e.g., Client Credentials, Device Authorization, Authorization Code) while **reusing common endpoints** such as `/token` and `/jwks.json`.
 
 This ensures spec-compliant behavior: in OpenID Connect and OAuth2, multiple grant types share the same token endpoint and key set endpoint.
 
