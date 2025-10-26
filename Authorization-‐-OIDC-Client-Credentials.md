@@ -134,7 +134,7 @@ const authDesign = OIDCClientCredentialsBuilder.create()
                 app: {
                     id: jwtAccessTokenPayload.sub,
                 },
-                scope: jwtAccessTokenPayload.scope ?? [],
+                scope: Array.isArray(jwtAccessTokenPayload.scope) ? jwtAccessTokenPayload.scope : [],
             },
         };
     })
