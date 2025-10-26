@@ -124,9 +124,11 @@ const authDesign = OIDCDeviceAuthorizationBuilder.create()
             credentials: {
                 user: {
                     id: jwtAccessTokenPayload.sub,
-                    scope: jwtAccessTokenPayload.scope ?? [],
                     aud: jwtAccessTokenPayload.aud,
                 },
+                scope: Array.isArray(jwtAccessTokenPayload.scope)
+                    ? jwtAccessTokenPayload.scope
+                    : [],
             },
         };
     })
