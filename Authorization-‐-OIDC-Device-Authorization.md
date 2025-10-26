@@ -153,7 +153,7 @@ await app.extend(groupAuth);
 
 // Default strategy
 app.base().auth.default({
-    strategies: groupAuth.getStrategies()
+    strategies: groupAuth.getStrategies(),
     mode: 'try',
 });
 
