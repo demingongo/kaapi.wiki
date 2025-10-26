@@ -131,10 +131,10 @@ const authDesign = OIDCClientCredentialsBuilder.create()
         return {
             isValid: true,
             credentials: {
-                client: {
+                app: {
                     id: jwtAccessTokenPayload.sub,
-                    scope: jwtAccessTokenPayload.scope,
                 },
+                scope: jwtAccessTokenPayload.scope ?? [],
             },
         };
     })
@@ -179,7 +179,7 @@ app.route(
         path: '/greetings',
         auth: true,
     },
-    (req) => `Hello ${req.auth.credentials.client.id}`
+    (req) => `Hello ${req.auth.credentials.app.id}`
 );
 ```
 
