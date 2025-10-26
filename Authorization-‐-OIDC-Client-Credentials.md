@@ -19,7 +19,7 @@ It is intended for **documentation and learning purposes**, so you can **copy/pa
   * `ClientSecretPost`
 * Key rotation
 * Swagger/OpenAPI integration (works directly in Swagger UI)
-* Restricted route example
+* Restricted route example with access control
 
 ---
 
@@ -134,7 +134,9 @@ const authDesign = OIDCClientCredentialsBuilder.create()
                 app: {
                     id: jwtAccessTokenPayload.sub,
                 },
-                scope: Array.isArray(jwtAccessTokenPayload.scope) ? jwtAccessTokenPayload.scope : [],
+                scope: Array.isArray(jwtAccessTokenPayload.scope)
+                    ? jwtAccessTokenPayload.scope
+                    : [],
             },
         };
     })
