@@ -1,137 +1,204 @@
-# OIDC Client Credentials Builder
+# 🚀 Kaapi + OIDC Client Credentials Flow Example
 
-The `OIDCClientCredentialsBuilder` from `@kaapi/oauth2-auth-design` is a fluent builder used to configure a **Client Credentials OAuth2 Grant** flow. It’s designed to plug into the `@kaapi/kaapi` framework and enables machine-to-machine authentication with support for JWT-based access tokens and JWKS verification.
+This is a **fully working example** of a Kaapi server implementing the **OIDC Client Credentials Flow**.
 
-## Key Features
+It is intended for **documentation and learning purposes**, so you can **copy/paste it**, run it, and experiment. Then adapt the logic for your production needs (e.g., database persistence, encryption, or enhanced client validation).
 
-* Support for multiple client authentication methods (`client_secret_basic`, `client_secret_post`)
-* JWT access token creation and validation using JWKS
-* In-memory keystore (ideal for development)
-* Customizable `/token` endpoint with token generation logic
-* Scopes definition and description
-* Built-in logger support
-* Optional `id_token` for OpenID Connect support
+> ⚠️ **Note:** This example uses in-memory client definitions and simplified logic for demonstration only.
 
 ---
 
-## Example Usage
+## ✅ Features Demonstrated
 
-```ts
+* Client Credentials Flow (`/oauth2/token`)
+* JWKS endpoint (`/.well-known/jwks.json`)
+* Access token validation
+* Multiple client authentication methods:
+
+  * `ClientSecretBasic`
+  * `ClientSecretPost`
+* Key rotation
+* Swagger/OpenAPI integration (works directly in Swagger UI)
+* Restricted route example
+
+---
+
+## 🛠 Full Example Code
+
+```js
+import { Kaapi } from '@kaapi/kaapi';
 import {
-    BearerToken,
+    OIDCClientCredentialsBuilder,
+    OAuth2TokenResponse,
+    OAuth2ErrorCode,
     ClientSecretBasic,
     ClientSecretPost,
     createInMemoryKeyStore,
-    OAuth2ErrorCode,
-    OAuth2TokenResponse,
-    OIDCClientCredentialsBuilder
-} from '@kaapi/oauth2-auth-design'
+} from '@kaapi/oauth2-auth-design';
 
-import logger from './logger'
-import db from './database'
+// Valid clients and allowed scopes
+const VALID_CLIENTS = [
+    {
+        client_id: 'service-api-client',
+        client_secret: 's3cr3tK3y123!',
+        allowed_scopes: ['read', 'write'],
+    },
+    {
+        client_id: 'internal-service',
+        client_secret: 'Int3rnalK3y!',
+        allowed_scopes: ['read', 'write', 'admin'],
+    },
+];
 
-export default OIDCClientCredentialsBuilder
-    .create({ logger }) // Initialize with logger
-    .setTokenType(new BearerToken()) // Use Bearer tokens (default)
-    .setTokenTTL(600) // Token lifetime: 10 minutes
+// === OIDC Client Credentials Builder ===
+const authDesign = OIDCClientCredentialsBuilder.create()
+    .strategyName('client-credentials')
+    .setTokenTTL(600)
+    .setJwksKeyStore(createInMemoryKeyStore())
+    .setJwksRotatorOptions({
+        intervalMs: 7.862e9,
+        timestampStore: createInMemoryKeyStore(),
+    })
+    .setPublicKeyExpiry(8.64e6)
+    .useAccessTokenJwks(true)
+
+    // Client authentication methods
     .addClientAuthenticationMethod(new ClientSecretBasic())
     .addClientAuthenticationMethod(new ClientSecretPost())
-    .useAccessTokenJwks(true) // Enable JWT access token verification using JWKS
-    .jwksRoute(route => route.setPath('/.well-known/jwks.json')) // JWKS endpoint
-    .setJwksKeyStore(createInMemoryKeyStore()) // In-memory keystore for development
-    .validate(async (_, { jwtAccessTokenPayload }) => {
-        // Custom token validation logic
-        const user = jwtAccessTokenPayload?.type === 'machine' &&
-            jwtAccessTokenPayload?.machine
-            ? await db.users.findById(`${jwtAccessTokenPayload.machine}`)
-            : undefined;
 
-        if (!user) {
-            return { isValid: false };
-        }
+    // Define available scopes
+    .setScopes({
+        read: 'Grants read-only access to protected resources',
+        write: 'Grants write access to protected resources',
+        admin: 'Administrative access',
+    })
 
+    // Token route definition
+    .tokenRoute((route) =>
+        route
+            .setPath('/oauth2/token')
+            .generateToken(async ({ clientId, clientSecret, ttl, tokenType, scope, createJwtAccessToken }) => {
+                // Validate client credentials
+                const client = VALID_CLIENTS.find(
+                    (c) => c.client_id === clientId && c.client_secret === clientSecret
+                );
+
+                if (!client) {
+                    return {
+                        error: OAuth2ErrorCode.INVALID_CLIENT,
+                        error_description: 'Invalid client_id or client_secret',
+                    };
+                }
+
+                // Determine requested scopes
+                const requestedScopes = (scope ?? '').split(/\s+/).filter(Boolean);
+
+                // Compute granted scopes
+                let grantedScopes = client.allowed_scopes;
+                if (requestedScopes.length > 0) {
+                    grantedScopes = requestedScopes.filter((s) =>
+                        client.allowed_scopes.includes(s)
+                    );
+                }
+
+                if (grantedScopes.length === 0) {
+                    return {
+                        error: OAuth2ErrorCode.INVALID_SCOPE,
+                        error_description: 'No valid scopes granted for this client',
+                    };
+                }
+
+                // Generate a signed JWT access token
+                const { token: accessToken } = await createJwtAccessToken({
+                    sub: clientId,
+                    scope: grantedScopes,
+                });
+
+                // Return token response
+                return new OAuth2TokenResponse({ access_token: accessToken })
+                    .setExpiresIn(ttl)
+                    .setTokenType(tokenType)
+                    .setScope(grantedScopes.join(' '));
+            })
+    )
+
+    // JWKS endpoint
+    .jwksRoute((route) => route.setPath('/.well-known/jwks.json'))
+
+    // Access Token Validation
+    .validate(async (_req, { jwtAccessTokenPayload }) => {
+        if (!jwtAccessTokenPayload?.sub) return { isValid: false };
         return {
             isValid: true,
             credentials: {
-                user: {
-                    machine: user.id,
-                    name: user.name,
-                    type: 'machine'
-                }
-            }
+                client: {
+                    id: jwtAccessTokenPayload.sub,
+                    scope: jwtAccessTokenPayload.scope,
+                },
+            },
         };
     })
-    .tokenRoute(route =>
-        route
-            .setPath('/oauth2/token') // Token endpoint (optional, default is `/oauth2/token`)
-            .generateToken(async ({ clientId, clientSecret, ttl, scope, tokenType, createJwtAccessToken, createIdToken }) => {
-                if (!clientSecret) {
-                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Missing client_secret.' };
-                }
+    .build();
 
-                if (!ttl) {
-                    return { error: OAuth2ErrorCode.INVALID_REQUEST, error_description: 'Missing TTL.' };
-                }
+// === Kaapi App Setup ===
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    docs: {
+        path: '/docs/api',
+        host: { url: 'http://localhost:3000' },
+    },
+});
 
-                const client = await db.clients.findByCredentials(clientId, clientSecret);
-                if (!client) {
-                    return { error: 'invalid_client' };
-                }
+// Extend app with auth strategy
+await app.extend(authDesign);
 
-                try {
-                    if (createJwtAccessToken) {
-                        const { token: accessToken } = await createJwtAccessToken({
-                            machine: client.details?.id,
-                            name: client.details?.name,
-                            type: 'machine'
-                        });
+// Default strategy
+app.base().auth.default({
+    strategy: authDesign.getStrategyName(),
+    mode: 'try',
+});
 
-                        return new OAuth2TokenResponse({ access_token: accessToken })
-                            .setExpiresIn(ttl)
-                            .setScope(scope?.split(' '))
-                            .setTokenType(tokenType)
-                            .setIdToken(
-                                (scope?.includes('openid') || undefined) && 
-                                (await createIdToken?.({ sub: clientId }))?.token
-                            );
-                    }
-                } catch (err) {
-                    logger.error(err);
-                }
+// === Key rotation check every hour (rotation happens according to intervalMs) ===
+setInterval(() => authDesign.checkAndRotateKeys().catch(console.error), 3600 * 1000);
 
-                return null;
-            })
-    )
-    .setDescription('Client credentials grant flow. [More info](https://www.oauth.com/oauth2-servers/access-tokens/client-credentials/)')
-    .setScopes({
-        'read:data': 'Allows the client to retrieve or query data from the service.',
-        'write:data': 'Allows the client to create or update data in the service.',
-        'delete:data': 'Allows the client to remove data from the service.',
-        'read:config': 'Allows the client to access configuration or metadata settings.',
-        'write:config': 'Allows the client to modify configuration or metadata settings.',
-        'read:logs': 'Allows the client to retrieve logs or audit trails from the service.',
-        'write:logs': 'Allows the client to send or store logs into the system.',
-        'execute:tasks': 'Allows the client to trigger or run predefined tasks or jobs.',
-        'manage:tokens': 'Allows the client to manage access or refresh tokens for automation.',
-        'admin:all': 'Grants full administrative access to all available resources and operations.'
-    });
-// .build() // Optionally build this as a standalone flow
+// Start server
+await app.listen();
+app.log.info('🚀 Kaapi OIDC Client Credentials Auth Server running at http://localhost:3000');
 ```
 
 ---
 
-## How It Works
+### 👋 Restricted Route Example (`/greetings`)
 
-1. **Authentication**: Clients authenticate using either `client_secret_basic` or `client_secret_post`.
-2. **Token Issuance**: JWT access tokens are issued via `/oauth2/token`, and optionally validated using JWKS.
-3. **JWKS Support**: Access tokens can be validated via a public JWKS endpoint.
-4. **Validation Hook**: Custom validation logic ensures only authorized machine clients are granted access.
-5. **Scopes**: Fine-grained scopes control what each machine client can do.
-6. **Token Response**: OAuth2-compliant response includes `access_token`, `expires_in`, and optionally `id_token`.
+```js
+// === Restricted Route Example ===
+app.route(
+    {
+        method: 'GET',
+        path: '/greetings',
+        auth: true,
+    },
+    (req) => `Hello ${req.auth.credentials.client.id}`
+);
+```
+
+> 💡 Tip: `/greetings` is an authenticated route example. Call it with a valid Bearer token obtained via the client credentials flow.
 
 ---
 
-## When to Use
+## 📌 Notes & Tips
 
-Use this builder when implementing **machine-to-machine authentication** using the **Client Credentials Grant**. It’s ideal for services, internal APIs, automation bots, and microservices that need secure, token-based access without user interaction.
+1. **Copy/Paste Ready:**
+   This is a **working example**. Developers can copy it, run it, and experiment. Replace in-memory clients with database-backed or secure storage in production.
 
+2. **SwaggerUI Compatible:**
+   The **Client Credentials flow** can be fully tested in SwaggerUI. Simply click **Authorize**, enter your `client_id` and `client_secret`, select scopes, and Swagger will handle the token request automatically.
+
+3. **Key Rotation:**
+   The server calls `authDesign.checkAndRotateKeys()` every hour to **check if keys need rotation**. Actual rotation happens according to the configured interval (`intervalMs: 7.862e9` ≈ 91 days). In production, adjust both intervals as needed.
+
+4. **OIDC Metadata:**
+   The server automatically exposes its configuration at `/.well-known/openid-configuration`, listing available endpoints, grant types, and supported scopes.
+
+---
