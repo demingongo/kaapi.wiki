@@ -178,6 +178,14 @@ app.route(
         method: 'GET',
         path: '/greetings',
         auth: true,
+        options: {
+            auth: {
+                access: {
+                    entity: 'app',
+                    scope: ['read', 'admin'],
+                },
+            },
+        },
     },
     (req) => `Hello ${req.auth.credentials.app.id}`
 );
