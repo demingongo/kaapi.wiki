@@ -212,6 +212,7 @@ app.route({
     options: {
         auth: {
             access: {
+                entity: 'user',
                 scope: ['read', 'admin'],
             },
         },
