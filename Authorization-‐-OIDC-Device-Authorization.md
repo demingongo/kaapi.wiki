@@ -208,7 +208,14 @@ app.route(
 app.route({
     method: 'GET',
     path: '/greetings',
-    auth: true
+    auth: true,
+    options: {
+        auth: {
+            access: {
+                scope: ['read', 'admin'],
+            },
+        },
+    },
 }, req => `Hello ${req.auth.credentials.user.id}`);
 ```
 > 💡 Tip: `/greetings` is an authenticated route example. Make sure you pass a valid Bearer token.
