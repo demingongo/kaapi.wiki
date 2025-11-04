@@ -10,6 +10,7 @@
        - [[Tuto 6: Access Token and JWKS|Authorization-‐-OAuth2-‐-Tuto-6-‐-Access-Token-and-JWKS]]
        - [[Tuto 7: Multiple Flows Builder|Authorization-‐-OAuth2-‐-Tuto-7-‐-Multiple-Flows-Builder]]
        - [[Example: OIDC Authorization Code|Authorization-‐-OIDC-Authorization-Code]]
+       - [[Example: OIDC Authorization Code with User Info Endpoint|Authorization-‐-OIDC-Authorization-Code-with-User-Info-Endpoint]]
        - [[Example: OIDC Client Credentials|Authorization-‐-OIDC-Client-Credentials]]
        - [[Example: OIDC Device Authorization|Authorization-‐-OIDC-Device-Authorization]]
 - [[Messaging|Home#messaging]]
