@@ -723,7 +723,7 @@ Publishes a message to a specific topic or channel.
     - `message` _(T | unknown)_ - The payload to send (can be object, string, etc).
 - **Returns**: A Promise that resolves when the message is successfully sent.
 
-`subscribe<T = unknown>(topic: string, handler: (message: T, sender: IMessagingSender) => Promise<void> | void, conf?: IMessagingSubscribeConfig): Promise<void>`
+`subscribe<T = unknown>(topic: string, handler: (message: T, context: IMessagingContext) => Promise<void> | void, conf?: IMessagingSubscribeConfig): Promise<void>`
 
 Subscribes to a specific topic and registers a handler to process incoming messages.
 - **Type Parameter**:
@@ -732,7 +732,7 @@ Subscribes to a specific topic and registers a handler to process incoming messa
     - `topic` _(string)_ - The topic or channel to listen to.
     - `handler` _(function)_ - An async or sync function that receives:
         - `message` _(T)_ - The deserialized message payload.
-        - `sender` _(IMessagingSender)_ - An object providing context about the sender or transport (e.g., to reply or acknowledge).
+        - `context` _(IMessagingContext)_ - An object providing context about the context or transport (e.g., to reply or acknowledge).
     - `conf` _(IMessagingSubscribeConfig, optional)_ - Protocol-specific subscription configuration. For example, in a Kafka implementation, this can include options like:
         - `groupId`
         - `allowAutoTopicCreation`
@@ -761,7 +761,7 @@ Each implementation should conform to the interface and handle the underlying pr
 // Example: Using a Kafka implementation
 
 import { Kaapi, createLogger } from '@kaapi/kaapi';
-import { KafkaMessaging, KafkaMessagingSender, KafkaMessagingSubscribeConfig } from '@kaapi/kafka-messaging';
+import { KafkaMessaging, KafkaMessagingContext, KafkaMessagingSubscribeConfig } from '@kaapi/kafka-messaging';
 import { PartitionAssigners } from 'kafkajs';
 import winston from 'winston';
 
@@ -829,9 +829,9 @@ async function runExample(): Promise<void> {
     /**
      * Option 1: Use messaging directly (standalone)
      */
-    await messaging.subscribe<SignupMessage>('user-signup', (msg, sender: KafkaMessagingSender) => {
+    await messaging.subscribe<SignupMessage>('user-signup', (msg, context: KafkaMessagingContext) => {
         console.log('🔔 Received signup message (via messaging):', msg);
-        console.log('📦 Sender info:', sender);
+        console.log('📦 Context info:', context);
     }, SUBSCRIBE_CONFIG);
 
     await messaging.publish<SignupMessage>('user-signup', { id: 123, name: 'Alice' });
@@ -841,9 +841,9 @@ async function runExample(): Promise<void> {
      */
     await app.subscribe<SignupMessage>(
         'user-signup',
-        (msg, sender: KafkaMessagingSender) => {
+        (msg, context: KafkaMessagingContext) => {
             console.log('🔔 Received signup message (via app):', msg);
-            console.log('📦 Sender info:', sender);
+            console.log('📦 Context info:', context);
         },
         SUBSCRIBE_CONFIG
     );
