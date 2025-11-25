@@ -732,7 +732,7 @@ Subscribes to a specific topic and registers a handler to process incoming messa
     - `topic` _(string)_ - The topic or channel to listen to.
     - `handler` _(function)_ - An async or sync function that receives:
         - `message` _(T)_ - The deserialized message payload.
-        - `context` _(IMessagingContext)_ - An object providing context about the context or transport (e.g., to reply or acknowledge).
+        - `context` _(IMessagingContext)_ - An object providing context about the sender or transport (e.g., to reply or acknowledge).
     - `conf` _(IMessagingSubscribeConfig, optional)_ - Protocol-specific subscription configuration. For example, in a Kafka implementation, this can include options like:
         - `groupId`
         - `allowAutoTopicCreation`
