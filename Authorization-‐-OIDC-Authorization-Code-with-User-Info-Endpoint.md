@@ -144,3 +144,5 @@ Just like the `userinfo_endpoint`, you can expose a **`registration_endpoint`** 
 This only documents the endpoint in the OIDC metadata. You must define the actual route separately using Kaapi’s `app.route()` method, just like you would for `/userinfo`.
 
 This approach ensures full flexibility while maintaining spec compliance and discoverability for dynamic client registration flows.
+
+That same approach can be used for other endpoints: `introspection_endpoint`, etc...
