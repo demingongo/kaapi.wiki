@@ -39,11 +39,8 @@ const REGISTERED_CLIENTS = {
     'internal-service': ['read', 'write', 'admin'],
 };
 
-/**
- * In-memory device codes store
- * @type {Map<string, { clientId: string; scopes: string[]; verified: boolean; userCode: string }>}
- */
-const deviceCodesStore = new Map();
+// In-memory device codes store
+const deviceCodesStore = new Map<string, { clientId: string; scopes: string[]; verified: boolean; userCode: string }>();
 
 // === OIDC Device Authorization Builder ===
 const authDesign = OIDCDeviceAuthorizationBuilder.create()
@@ -99,7 +96,7 @@ const authDesign = OIDCDeviceAuthorizationBuilder.create()
 
                 if (!entry.verified) return { error: DeviceFlowOAuth2ErrorCode.AUTHORIZATION_PENDING };
 
-                const { token: accessToken } = await createJwtAccessToken({
+                const { token: accessToken } = await createJwtAccessToken!({
                     sub: 'device-user',
                     scope: entry.scopes,
                 });
