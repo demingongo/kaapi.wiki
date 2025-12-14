@@ -23,7 +23,7 @@ It is intended for **documentation and learning purposes**, so you can **copy/pa
 
 ## 🛠 Full Example Code
 
-```js
+```ts
 import { Kaapi, GroupAuthDesign, BearerAuthDesign } from '@kaapi/kaapi';
 import {
     OIDCDeviceAuthorizationBuilder,
