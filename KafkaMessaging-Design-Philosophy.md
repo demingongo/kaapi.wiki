@@ -7,8 +7,9 @@
 This library handles:
 - Lifecycle management of producers, consumers, and admin clients
 - Automatic tracking and cleanup of Kafka resources
-- Graceful shutdown with timeout protection
+- Graceful shutdown with timeout protection and detailed summary
 - Topic creation and readiness utilities for integration testing
+- Race-condition safe singleton producer initialization
 
 It intentionally does **not**:
 - Expose the raw Kafka instance (`getKafka()` is protected)
@@ -26,15 +27,18 @@ By exposing only `createProducer`, `createConsumer`, and `createAdmin`, the libr
 
 Advanced users can still access KafkaJS features directly through the returned clients, but are encouraged to follow the lifecycle-aware methods provided.
 
+The `onError` callback in `subscribe()` gives developers control over error handling without imposing a specific strategy (retry, DLQ, etc.).
+
 ### 🧪 Built for Real-World Testing
 
 The library includes:
 - `createTopic()` for dynamic topic setup
 - `waitForTopicReady()` for metadata propagation
 - Integration test compatibility with Docker-based Kafka brokers
+- Mock-friendly design with clear public API boundaries
 
 This makes it ideal for both production and CI environments.
 
 ### 🛠 Extendable, Not Overengineered
 
-Rather than wrapping every KafkaJS method, `KafkaMessaging` focuses on the 90% use case: reliable message flow with clean lifecycle boundaries. Developers are free to extend or compose it as needed.
+Rather than wrapping every KafkaJS method, `KafkaMessaging` focuses on the 90% use case: reliable message flow with clean lifecycle boundaries. Features like `publishBatch()` and `fetchTopicOffsets()` were added based on real-world needs, not speculation. Developers are free to extend or compose it as needed.
