@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # @kaapi/oauth2-auth-design
 
 The `@kaapi/oauth2-auth-design` package is a utility for building standardized, composable **OAuth2 authorization flows** within Kaapi applications.
