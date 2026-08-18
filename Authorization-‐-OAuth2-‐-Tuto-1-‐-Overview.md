@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # Getting Started with `@kaapi/oauth2-auth-design`
 
 The `@kaapi/oauth2-auth-design` package provides a flexible and modular way to implement OAuth2 and OIDC authentication flows within a [Kaapi](https://github.com/demingongo/kaapi) application. It uses a builder-based architecture to configure flows and can easily integrate with multiple strategies or existing auth designs.
