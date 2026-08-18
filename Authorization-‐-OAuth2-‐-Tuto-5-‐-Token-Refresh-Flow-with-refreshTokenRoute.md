@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # Token Refresh Flow with `refreshTokenRoute`
 
 The `refreshTokenRoute()` method defines the behavior of the token endpoint for the [Refresh Token Grant](https://datatracker.ietf.org/doc/html/rfc6749#section-6) in OAuth2 and OpenID Connect flows using the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
