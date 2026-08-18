@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # OAuth2 Device Authorization Flow with `authorizationRoute`
 
 This guide demonstrates how to implement the **OAuth2 Device Authorization Flow** using the `OIDCDeviceAuthorizationBuilder` and its `.authorizationRoute()` method, provided by the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
