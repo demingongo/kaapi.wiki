@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # 🧑‍💼 OIDC Authorization Code Flow with User Info Endpoint
 
 This page explains how to implement a **User Info Endpoint** in a Kaapi server using `OIDCAuthorizationCodeBuilder` from [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design). The endpoint is exposed in the OpenID Connect discovery metadata and serves user claims based on the access token.
