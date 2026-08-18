@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # 🔐 Access Token and JWKS
 
 OAuth2 and OIDC rely on **access tokens** to securely represent authentication and authorization.
