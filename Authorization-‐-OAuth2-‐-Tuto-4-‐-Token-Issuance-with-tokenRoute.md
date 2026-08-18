@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # Token Issuance with `tokenRoute`
 
 The `tokenRoute()` method is used to define the behavior of the token endpoint (`/oauth2/token`) in any OAuth2/OIDC flow using the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
