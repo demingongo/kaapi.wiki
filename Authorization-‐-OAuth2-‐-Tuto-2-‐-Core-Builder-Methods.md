@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # Core Builder Methods in `@kaapi/oauth2-auth-design`
 
 This section introduces the core methods shared across all builders in `@kaapi/oauth2-auth-design`. These methods are the foundation for defining, customizing, and composing OAuth2 and OpenID Connect (OIDC) authentication flows.
