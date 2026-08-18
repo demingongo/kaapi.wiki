@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # MultipleFlowsBuilder
 
 `MultipleFlowsBuilder` is a helper class designed to manage **multiple OAuth2/OpenID Connect flows in a single authorization server**. It allows developers to define different flows (e.g., Client Credentials, Device Authorization, Authorization Code) while **reusing common endpoints** such as `/token` and `/jwks.json`.
