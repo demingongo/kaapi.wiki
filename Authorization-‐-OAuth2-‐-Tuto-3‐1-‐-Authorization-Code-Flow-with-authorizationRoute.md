@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # OAuth2 Authorization Code Flow with `authorizationRoute`
 
 This guide demonstrates how to implement an OpenID Connect (OIDC) Authorization Code flow using the `OIDCAuthorizationCodeBuilder` from the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
