@@ -1,3 +1,5 @@
+⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+
 # 🚀 Kaapi + OIDC Client Credentials Flow Example
 
 This is a **fully working example** of a Kaapi server implementing the **OIDC Client Credentials Flow**.
