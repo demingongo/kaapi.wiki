@@ -13,7 +13,7 @@
 | Authorization Code | `KaapiAuthorizationCodeFlowBuilder` | `KaapiOIDCAuthorizationCodeFlowBuilder` |
 | Client Credentials | `KaapiClientCredentialsFlowBuilder` | `KaapiOIDCClientCredentialsFlowBuilder` |
 | Device Authorization | `KaapiDeviceAuthorizationFlowBuilder` | `KaapiOIDCDeviceAuthorizationFlowBuilder` |
-| Multiple OIDC flows | � | `KaapiOIDCMultipleFlows` |
+| Multiple OIDC flows | - | `KaapiOIDCMultipleFlows` |
 
 ---
 
