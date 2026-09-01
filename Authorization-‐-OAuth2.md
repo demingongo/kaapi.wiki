@@ -23,7 +23,7 @@ npm install @kaapi/oauth2-auth-design @saurbit/oauth2 @saurbit/oauth2-jwt
 | Authorization Code | `KaapiAuthorizationCodeFlowBuilder` | `KaapiOIDCAuthorizationCodeFlowBuilder` |
 | Client Credentials | `KaapiClientCredentialsFlowBuilder` | `KaapiOIDCClientCredentialsFlowBuilder` |
 | Device Authorization | `KaapiDeviceAuthorizationFlowBuilder` | `KaapiOIDCDeviceAuthorizationFlowBuilder` |
-| Multiple OIDC flows | — | `KaapiOIDCMultipleFlows` |
+| Multiple OIDC flows | - | `KaapiOIDCMultipleFlows` |
 
 ---
 
@@ -191,5 +191,5 @@ Each Kaapi builder **extends** its `@saurbit/oauth2` counterpart, so all Saurbit
 
 ## Testing
 
-Plug any flow into a Kaapi app and test with `server.inject()` — no port binding needed. See [[Testing]].
+Plug any flow into a Kaapi app and test with `server.inject()`, no port binding needed. See [[Testing]].
 
