@@ -71,7 +71,7 @@ const authCodeFlow = KaapiOIDCAuthorizationCodeFlowBuilder
   }))
   .tokenVerifier(async (_req, { token }) => {
     const p = await jwksAuthority.verify(token);
-    return p ? { success: true, credentials: { user: { id: p.sub } } } : { success: false };
+    return p ? { isValid: true, credentials: { user: { id: p.sub } } } : { isValid: false };
   })
   .build();
 
@@ -87,7 +87,7 @@ const clientCredsFlow = KaapiOIDCClientCredentialsFlowBuilder
   }))
   .tokenVerifier(async (_req, { token }) => {
     const p = await jwksAuthority.verify(token);
-    return p ? { success: true, credentials: { app: { id: p.sub } } } : { success: false };
+    return p ? { isValid: true, credentials: { app: { id: p.sub } } } : { isValid: false };
   })
   .build();
 
