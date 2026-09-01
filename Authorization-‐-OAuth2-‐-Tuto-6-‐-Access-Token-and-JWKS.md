@@ -15,10 +15,10 @@ Use `tokenVerifier` (Kaapi-specific) to define how incoming bearer tokens are ve
   // token is the raw bearer token string extracted from the Authorization header
 
   const payload = await jwksAuthority.verify(token);
-  if (!payload) return { success: false };
+  if (!payload) return { isValid: false };
 
   return {
-    success: true,
+    isValid: true,
     credentials: {
       user: { id: payload.sub, email: payload.email },
     },
