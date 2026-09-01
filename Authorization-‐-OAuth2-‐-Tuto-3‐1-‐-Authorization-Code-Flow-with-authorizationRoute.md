@@ -1,233 +1,186 @@
-⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+# Authorization Code Flow
 
-# OAuth2 Authorization Code Flow with `authorizationRoute`
+This guide shows how to implement the Authorization Code flow using `KaapiOIDCAuthorizationCodeFlowBuilder`.
 
-This guide demonstrates how to implement an OpenID Connect (OIDC) Authorization Code flow using the `OIDCAuthorizationCodeBuilder` from the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
+The builder extends Saurbit's `OIDCAuthorizationCodeFlowBuilder`. All Saurbit methods (`getClientForAuthentication`, `getUserForAuthentication`, `generateAuthorizationCode`, `getClient`, `generateAccessToken`, `generateAccessTokenFromRefreshToken`, `setAccessTokenLifetime`, `setScopes`, etc.) are available — see the [Saurbit OAuth2 docs](https://saurbit.github.io/website/packages/oauth2/).
 
-The `authorizationRoute()` method defines the full logic for managing login, consent, and authorization code issuance within the authorization process.
+> This page documents the **Kaapi-specific integration**. For the full list of flow builder methods, refer to Saurbit docs.
 
 ---
 
-## Example Implementation
+## Constructor Options
+
+`KaapiOIDCAuthorizationCodeFlowBuilder.create(options)` accepts:
+
+| Option | Required | Description |
+|---|---|---|
+| `parseAuthorizationEndpointData` | Yes | Extracts form data from a Kaapi request into the shape the flow expects |
+| `loginFormRenderer` | No | Custom renderer for the login page |
+| `consentFormRenderer` | No | Custom renderer for the consent page |
+| `onJwksRequest` | No | Handler for the JWKS endpoint |
+| `onDiscoveryRequest` | No | Handler for the OIDC discovery endpoint |
+| `onPreHandler` | No | Lifecycle hook: runs before the auth handler |
+| `onInitiateAuthorization` | No | Lifecycle hook: runs when the authorization endpoint is first visited |
+| `onProcessAuthorization` | No | Lifecycle hook: runs when the user submits the form |
+| `logger` | No | `ILogger` instance |
+
+---
+
+## Full Example
 
 ```ts
+import { Kaapi } from '@kaapi/kaapi';
 import {
-  ClientSecretBasic,
-  ClientSecretPost,
-  createMatchAuthCodeResult,
-  NoneAuthMethod,
-  OAuth2ErrorCode,
-  OIDCAuthorizationCodeBuilder
-} from '@kaapi/oauth2-auth-design'
+  KaapiOIDCAuthorizationCodeFlowBuilder,
+  createClientResolver,
+} from '@kaapi/oauth2-auth-design';
 
-export default OIDCAuthorizationCodeBuilder
-  .create()
-  .addClientAuthenticationMethod(new ClientSecretBasic())
-  .addClientAuthenticationMethod(new ClientSecretPost())
-  .addClientAuthenticationMethod(new NoneAuthMethod())
-  .authorizationRoute<object, { Payload: { email?: string, password?: string, step?: string, submit?: string } }>(route =>
-    route
-      .setPath('/oauth2/authorize')
-      .setUsernameField('email')
-      .setPasswordField('password')
+const flow = KaapiOIDCAuthorizationCodeFlowBuilder
+  .create({
+    parseAuthorizationEndpointData: async (request) => {
+      const payload = request.payload as Record<string, string>;
+      return {
+        email: payload.email,
+        password: payload.password,
+        consent: payload.consent, // 'allow' | 'deny' | undefined
+      };
+    },
+    onJwksRequest: async (_req, h) => {
+      return h.response(await jwksAuthority.getJwksEndpointResponse()).code(200);
+    },
+    onDiscoveryRequest: async (_req, h, discoveryConfig) => {
+      return h.response(discoveryConfig).code(200);
+    },
+  })
+  .setSecuritySchemeName('oidc-auth-code')
+  .setAccessTokenLifetime(3600)
+  .clientSecretBasicAuthenticationMethod()
+  .noneAuthenticationMethod()
+  .setScopes({
+    openid: 'User identity',
+    profile: 'Basic profile info',
+    email: 'Email address',
+    offline_access: 'Issue refresh tokens',
+  })
 
-      .setGETResponseRenderer(async (context, params, req, h) => {
-        const { clientId } = params
+  // Validate client and look it up for the authorization endpoint
+  .getClientForAuthentication(async ({ clientId, redirectUri }) => {
+    const client = await db.clients.findById(clientId);
+    if (!client) return null;
+    return {
+      id: client.id,
+      grants: ['authorization_code', 'refresh_token'],
+      scopes: client.scopes,
+      redirectUris: client.redirectUris,
+    };
+  })
 
-        const isClientValid = true // placeholder: validate your client here
-        const isUserLoggedIn = false // placeholder: read from session or cookie
+  // Validate user credentials
+  .getUserForAuthentication(async (_ctx, { email, password }) => {
+    const user = await db.users.findByCredentials(email, password);
+    if (!user) return { type: 'invalid_credentials' };
+    return { type: 'authenticated', user: { id: user.id, email: user.email } };
+  })
 
-        if (!isClientValid) {
-          return h.view('error', {
-            error: OAuth2ErrorCode.INVALID_CLIENT,
-            errorMessage: 'Invalid client'
-          }).code(400)
-        }
+  // Decide whether to issue a code, ask for consent, or deny
+  .generateAuthorizationCode(({ codeChallenge, scope, nonce }, user) => {
+    if (user.consentStatus === 'deny') return { type: 'deny' };
+    if (user.consentStatus === 'allow') {
+      const code = encode({ sub: user.id, codeChallenge, scope, nonce });
+      return { type: 'code', value: code };
+    }
+    return { type: 'continue' }; // show consent form
+  })
 
-        if (isUserLoggedIn) {
-          return h.view('consent-page', { clientId })
-        }
+  // Exchange code or refresh token for a client object
+  .getClient(createClientResolver({
+    authorizationCode: async ({ code, clientSecret, codeVerifier }) => {
+      const decoded = decode(code);
+      if (!decoded) return null;
+      return { id: decoded.sub, grants: ['authorization_code', 'refresh_token'], scopes: decoded.scope };
+    },
+    refreshToken: async ({ refreshToken }) => {
+      const session = await db.sessions.findByRefreshToken(refreshToken);
+      if (!session) return null;
+      return { id: session.clientId, grants: ['refresh_token'], scopes: session.scopes };
+    },
+  }))
 
-        return h.view('authorization-page', {
-          usernameField: context.usernameField,
-          passwordField: context.passwordField
-        })
-      })
+  // Issue the access token (and optionally refresh token + id token)
+  .generateAccessToken(async ({ client, accessTokenLifetime, origin }) => {
+    const { token: accessToken } = await jwksAuthority.sign({
+      sub: client.id,
+      exp: Math.floor(Date.now() / 1000) + accessTokenLifetime,
+      iss: origin,
+    });
+    const refreshToken = await db.sessions.create(client.id);
+    const idToken = await createIdToken(client);
+    return { accessToken, refreshToken, idToken };
+  })
 
-      .setPOSTErrorRenderer(async (context, params, req, h) => {
-        return h.view('authorization-page', context).code(context.statusCode)
-      })
+  // Renew access token from a refresh token
+  .generateAccessTokenFromRefreshToken(async ({ client, accessTokenLifetime, origin }) => {
+    const { token: accessToken } = await jwksAuthority.sign({
+      sub: client.id,
+      exp: Math.floor(Date.now() / 1000) + accessTokenLifetime,
+      iss: origin,
+    });
+    return { accessToken };
+  })
 
-      .generateCode(async (params, req, h) => {
-        const { payload, state } = req
+  // Verify bearer token on incoming authenticated requests
+  .tokenVerifier(async (_request, { token }) => {
+    const payload = await jwksAuthority.verify(token);
+    if (!payload) return { success: false };
+    return { success: true, credentials: { user: { id: payload.sub } } };
+  })
 
-        // Consent step
-        if (payload.step === 'consent' && payload.submit === 'allow') {
-          const userId = state.session?.user
-          if (userId) {
-            const generatedCode = 'auth-code-for-user' // generate and persist your code
-            return { type: 'code', value: generatedCode }
-          }
+  .setDescription('OIDC Authorization Code flow')
+  .build();
 
-          return { type: 'deny' }
-        }
+const app = new Kaapi({
+  port: 3000,
+  host: 'localhost',
+  docs: { host: { url: 'http://localhost:3000' } },
+});
 
-        // Login step
-        const { email, password } = payload
-        if (email === 'user@example.com' && password === 'password') {
-          h.state('session', { user: 'user-id' }) // store user in session
-          return { type: 'continue' }
-        }
+const authDesign = flow.kaapi().toAuthDesign();
+await app.extend(authDesign);
+app.base().auth.default({ strategy: authDesign.getStrategyName(), mode: 'try' });
 
-        return null
-      })
-
-      .finalizeAuthorization(async (ctx, params, _req, h) => {
-        const matcher = createMatchAuthCodeResult({
-          code: async () => h.redirect(ctx.fullRedirectUri),
-          continue: async () => h.view('consent-page', { clientId: params.clientId }),
-          deny: async () => h.redirect(ctx.fullRedirectUri)
-        })
-
-        return matcher(ctx.authorizationResult)
-      })
-  )
+await app.listen();
 ```
 
 ---
 
-## `authorizationRoute()` Overview
+## `getDiscoveryConfiguration`
 
-The `authorizationRoute()` method defines the complete behavior of the **authorization endpoint**, from login to consent and code issuance. It coordinates login handling, user consent, and authorization code generation as required by the OAuth2 Authorization Code flow and OpenID Connect specifications.
+For OIDC flows, `.kaapi().getDiscoveryConfiguration(request?)` returns the discovery document. Use it in a custom route if you do not pass `onDiscoveryRequest` at construction.
 
-The builder supports customization through various lifecycle methods.
-
----
-
-### 🔧 Configuration Methods
-
-| Method                            | Purpose                                                                          |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| `setPath('/oauth2/authorize')` | Defines the path for the authorization endpoint. Default is `/oauth2/authorize`. |
-| `setUsernameField(field)`         | Defines the field name used to capture the username during login.            |
-| `setPasswordField(field)`         | Defines the field name used to capture the password during login.                |
-
----
-
-### 🧾 `params` Object
-
-The `params` argument is provided to each handler and contains only a **subset** of parsed query parameters from the authorization request. These are already validated by the package and mapped to specific fields:
-
-| Field           | Description                                      |
-| --------------- | ------------------------------------------------ |
-| `clientId`      | The client making the request.                   |
-| `redirectUri`   | Redirect URI to return the authorization result. |
-| `responseType`  | Expected response type (typically `code`).       |
-| `scope`         | Space-delimited scopes requested.                |
-| `codeChallenge` | PKCE code challenge, if provided.                |
-| `nonce`         | Nonce parameter used in OIDC.                    |
-| `state`         | Opaque value sent by the client to maintain state between the request and callback.                  |
-
-This object does **not** contain raw query parameters or payloads. You should use the `request` argument to access full query/body details if needed.
+```ts
+app.base().route({
+  method: 'GET',
+  path: '/.well-known/openid-configuration',
+  options: { auth: false },
+  handler: async (request, h) => {
+    const config = await flow.kaapi().getDiscoveryConfiguration(request);
+    return h.response(config).code(200);
+  },
+});
+```
 
 ---
 
-### 🧾 `context` Object
+## Using Custom Form Renderers
 
-Each lifecycle method receives a `context` object, but its structure depends on which method you're in:
-
-#### In `setGETResponseRenderer` and `setPOSTErrorRenderer`
-
-| Field           | Description                                       |
-| --------------- | ------------------------------------------------- |
-| `usernameField` | Name of the field used for username input.        |
-| `passwordField` | Name of the field used for password input.        |
-| `statusCode`    | (In `setPOSTErrorRenderer`) Response status code. |
-| `error`         | (Optional) OAuth2 error code.                     |
-| `errorMessage`  | (Optional) Error description.                     |
-
-Used mainly for rendering UI templates (e.g. login form or error display).
-
----
-
-#### In `finalizeAuthorization`
-
-| Field                 | Description                                        |
-| --------------------- | -------------------------------------------------- |
-| `authorizationResult` | The result returned by `generateCode()`. One of: `'code'`, `'continue'`, `'deny'`.          |
-| `fullRedirectUri`     | Fully constructed URI for client redirection.      |
-| `usernameField`       | Field name for username (from earlier configuration). |
-| `passwordField`       | Field name for password.                           |
-
-This context is used to determine how to finalize the user's decision and redirect appropriately.
-
----
-
-### 📥 `setGETResponseRenderer()`
-
-This method handles GET requests to the authorization endpoint.
-
-You typically use this to validate the client ID and either show the login form or, if the user is already authenticated (via session or cookies), display a consent page. The `context` provides helper fields like `usernameField` and `passwordField` for use in rendering the login UI.
-
----
-
-### ❌ `setPOSTErrorRenderer()`
-
-Executed when form submissions (POST requests) fail validation or credentials are missing. This renderer displays the login page again, using the same context that failed.
-
----
-
-### 🔐 `generateCode()`
-
-Processes POST requests to handle user authentication and consent logic, returning the next step in the authorization process. It supports four return types:
-
-| Return Type            | Behavior                                                                      |
-| ---------------------- | ----------------------------------------------------------------------------- |
-| `{ type: 'code', value: string }`     | Issues a valid authorization code, which the client can exchange for tokens.                     |
-| `{ type: 'continue' }` | Indicates the login succeeded and consent step should follow.                 |
-| `{ type: 'deny' }`     | Indicates the user denied the request. Redirect will include error `access_denied`.           |
-| `null`                 | Indicates an invalid login or bad payload. Triggers `setPOSTErrorRenderer()`. |
-
-This method receives both the parsed `params` and the full request payload. You are free to plug in any storage logic to verify credentials, manage sessions, and issue codes.
-
----
-
-### 🚪 `finalizeAuthorization()`
-
-This final handler determines how to complete the flow after `generateCode()` has run.
-
-It maps the result using the `createMatchAuthCodeResult()` helper, which defines what to do for each result type (`code`, `continue`, `deny`). The `fullRedirectUri` is already constructed for you with the appropriate query parameters.
-
----
-
-## 🔐 Sessions
-
-The example demonstrates storing the user in a session using `h.state('session', ...)`. This allows the flow to persist the authenticated user between login and consent steps. How you implement session storage is fully customizable.
-
----
-
-## 🔁 Flow Recap
-
-1. **GET `/oauth2/authorize`**
-   → Validates the client and shows either the login form or the consent page.
-
-2. **POST `/oauth2/authorize` with credentials**
-   → Authenticates the user. If successful, proceeds to the consent page.
-
-3. **POST `/oauth2/authorize` with consent**
-   → Issues the authorization code and redirects to the client’s `redirect_uri`.
-
----
-
-## Summary
-
-The `authorizationRoute()` method provides complete control over how the authorization endpoint behaves in the Authorization Code flow. You define how the login and consent steps are rendered and handled, including how the authorization code is issued and returned to the client for token exchange.
-
-This pattern is designed for full extensibility, allowing you to plug in any session, storage, or UI logic while remaining compliant with OAuth2 and OpenID Connect standards.
-
-The `authorizationRoute()` method works the same way for both `OAuth2AuthorizationCodeBuilder` and `OIDCAuthorizationCodeBuilder`.
-
----
-
-👉 Next: [[Implement the token endpoint|Authorization-‐-OAuth2-‐-Tuto-4-‐-Token-Issuance-with-tokenRoute]] to exchange the authorization code for tokens.
-
+```ts
+KaapiOIDCAuthorizationCodeFlowBuilder.create({
+  parseAuthorizationEndpointData: async (request) => { /* ... */ },
+  loginFormRenderer: async (request, h, { redirectUri, clientId, usernameField, passwordField }) => {
+    return h.view('login', { redirectUri, clientId });
+  },
+  consentFormRenderer: async (request, h, { clientId, scope, redirectUri }) => {
+    return h.view('consent', { clientId, scope });
+  },
+})
+```
