@@ -145,6 +145,7 @@ app.log.warn('Warnings');
 app.log.warning('Alias for warn');
 app.log.err('Alias for error');
 app.log.error('Errors');
+app.log.fatal('Fatal errors');
 ```
 
 ### Custom Logger Support
@@ -155,15 +156,13 @@ You can override the default logger by providing a custom implementation that co
 
 ```ts
 interface ILogger {
-    (...args: unknown[]): void
     silly: (...args: unknown[]) => void;
     debug: (...args: unknown[]) => void;
     verbose: (...args: unknown[]) => void;
     info: (...args: unknown[]) => void;
     warn: (...args: unknown[]) => void;
-    warning: (...args: unknown[]) => void;
-    err: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
+    fatal: (...args: unknown[]) => void;
 }
 ```
 > ⚠️ When a custom `logger` is provided, the `loggerOptions` setting is ignored.
@@ -204,6 +203,69 @@ const myLogger = createLogger({
 });
 
 myLogger.info('Logger is working');
+```
+
+### Using Pino (`@kaapi/logger-pino`)
+
+[`@kaapi/logger-pino`](https://www.npmjs.com/package/@kaapi/logger-pino) is a ready-made `ILogger` adapter built on [Pino](https://getpino.io). It adds two custom log levels — `silly` (alias for trace, level 10) and `verbose` (level 25, between debug and info) — so it satisfies the full `ILogger` contract.
+
+#### Installation
+
+```sh
+npm install @kaapi/logger-pino pino
+```
+
+#### Basic Setup
+
+```ts
+import { Kaapi } from '@kaapi/kaapi';
+import { createPinoLogger } from '@kaapi/logger-pino';
+
+const app = new Kaapi({
+    port: 3000,
+    host: 'localhost',
+    logger: createPinoLogger({ level: 'info' }),
+});
+
+await app.listen();
+```
+
+#### With `pino-pretty` for Development
+
+```ts
+import { createPinoLogger } from '@kaapi/logger-pino';
+
+const logger = createPinoLogger({
+    level: 'trace',
+    transport: {
+        target: 'pino-pretty',
+        options: {
+            colorize: true,
+            customLevels: 'verbose:25',
+            customColors: 'verbose:cyan',
+            useOnlyCustomProps: false,
+        },
+    },
+});
+```
+
+#### Adding Extra Custom Levels
+
+If you need levels beyond `silly` and `verbose`, merge them with `internalCustomLevels` so the built-in levels are not overwritten:
+
+```ts
+import { createPinoLogger, internalCustomLevels } from '@kaapi/logger-pino';
+
+type ExtendedLevels = 'notice';
+
+const logger = createPinoLogger<ExtendedLevels>({
+    customLevels: {
+        ...internalCustomLevels,
+        notice: 35,
+    },
+});
+
+logger.notice('Custom level');
 ```
 
 ### Custom Formatting & Transports
