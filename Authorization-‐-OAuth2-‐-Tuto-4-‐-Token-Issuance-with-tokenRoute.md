@@ -1,236 +1,79 @@
-⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+# Token Issuance
 
-# Token Issuance with `tokenRoute`
-
-The `tokenRoute()` method is used to define the behavior of the token endpoint (`/oauth2/token`) in any OAuth2/OIDC flow using the [`@kaapi/oauth2-auth-design`](https://www.npmjs.com/package/@kaapi/oauth2-auth-design) package.
-
-It is available in **all** flow builders (Authorization Code, Client Credentials, Device Authorization) and allows you to configure the token issuing logic and endpoint path.
+This page explains how tokens are issued in `@kaapi/oauth2-auth-design`. Token issuance is handled by methods inherited from [`@saurbit/oauth2`](https://saurbit.github.io/website/packages/oauth2/).
 
 ---
 
-## 🔧 Route Configuration
+## `generateAccessToken`
 
-Within `tokenRoute()`, you can configure the route with the following methods:
-
-| Method             | Description                                                                 |
-|--------------------|-----------------------------------------------------------------------------|
-| `setPath(path)`    | Changes the default token endpoint path. Default: `/oauth2/token`.          |
-| `generateToken(fn)`| Implements the core logic for validating requests and issuing tokens.       |
-
----
-
-## 🧩 `generateToken()` Overview
-
-The `generateToken()` function is the core of the token exchange process. It receives:
-
-- **Input context**: An object containing validated and parsed parameters (such as grant type, client ID, secrets, codes, helper functions, etc.).
-- **Request object**: The original HTTP request, if additional inspection is needed.
-  
-You must return one of the following:
-
-- An `OAuth2TokenResponse` to issue a token.
-- An error object with an `OAuth2ErrorCode`.
-- `null` to return a generic `invalid_request` error.
-
----
-
-## ✅ Example: Authorization Code Flow
+Called after a valid token request is received. You must return an object containing `accessToken` and optionally `refreshToken` and `idToken` (for OIDC flows).
 
 ```ts
-import {
-    ClientSecretBasic,
-    NoneAuthMethod,
-    OAuth2ErrorCode,
-    OAuth2TokenResponse,
-    OIDCAuthorizationCodeBuilder
-} from '@kaapi/oauth2-auth-design'
+.generateAccessToken(async ({ client, accessTokenLifetime, origin, scope }) => {
+  // Sign a JWT using your preferred key store / JWKS library
+  const { token: accessToken } = await jwksAuthority.sign({
+    sub: client.id,
+    scope: scope?.join(' '),
+    exp: Math.floor(Date.now() / 1000) + accessTokenLifetime,
+    iss: origin,
+  });
 
-export default OIDCAuthorizationCodeBuilder
-    .create()
-    .setTokenTTL(3600) // 1 hour
-    .addClientAuthenticationMethod(new ClientSecretBasic())
-    .addClientAuthenticationMethod(new NoneAuthMethod())
-    .useAccessTokenJwks(true)
-    .setScopes({
-        openid: 'User identity',
-        email: 'Access to user email',
-    })
-    .tokenRoute(route =>
-        route
-            .setPath('/oauth2/token')
-            .generateToken(async ({
-                grantType,
-                clientId,
-                ttl,
-                tokenType,
-                code,
-                codeVerifier,
-                clientSecret,
-                createJwtAccessToken,
-                createIdToken,
-                verifyCodeVerifier
-            }, request) => {
+  // Persist a refresh token if needed
+  const refreshToken = await db.sessions.create({ clientId: client.id, scope });
 
-                // Example error
-                // return { error: OAuth2ErrorCode.INVALID_CLIENT, error_description: 'Client not found' }
-
-                // Example success
-                return new OAuth2TokenResponse({ access_token: 'generated-access-token' })
-                    .setExpiresIn(ttl)
-                    .setTokenType(tokenType)
-                    .setScope('openid email')
-                    .setRefreshToken('optional-refresh-token')
-                    .setIdToken('optional-id-token')
-            })
-    )
+  return { accessToken, refreshToken };
+})
 ```
 
-### Handler Notes – Authorization Code Flow
+For OIDC flows, you can also return an `idToken`:
 
-* `code` and `codeVerifier` are used for PKCE validation.
-* `verifyCodeVerifier()` should be used to validate the `code_challenge`.
-* Use `createJwtAccessToken()` and `createIdToken()` to generate signed tokens when using JWKS.
+```ts
+.generateAccessToken(async ({ client, accessTokenLifetime, origin }) => {
+  const { token: accessToken } = await jwksAuthority.sign({ sub: client.id, iss: origin, exp: Math.floor(Date.now() / 1000) + accessTokenLifetime });
+  const idToken = await createIdToken({ sub: client.id, email: client.email });
+  return { accessToken, idToken };
+})
+```
+
+> For the full list of parameters available in the `generateAccessToken` callback (including `codeVerifier`, `nonce`, `dpopProof`, etc.), refer to the [Saurbit OAuth2 docs](https://saurbit.github.io/website/packages/oauth2/).
 
 ---
 
-## ✅ Example: Client Credentials Flow
+## `generateAccessTokenFromRefreshToken`
+
+Called when a client sends a refresh token grant. Return a new access token.
 
 ```ts
-import {
-    ClientSecretBasic,
-    OAuth2ClientCredentialsBuilder,
-    OAuth2ErrorCode,
-    OAuth2TokenResponse
-} from '@kaapi/oauth2-auth-design'
-
-export default OAuth2ClientCredentialsBuilder
-    .create()
-    .setTokenTTL(600) // 10 minutes
-    .addClientAuthenticationMethod(new ClientSecretBasic())
-    .useAccessTokenJwks(true)
-    .tokenRoute(route =>
-        route
-            .setPath('/oauth2/token')
-            .generateToken(async ({
-                grantType,
-                clientId,
-                ttl,
-                tokenType,
-                clientSecret,
-                scope,
-                createJwtAccessToken,
-                createIdToken
-            }, request) => {
-
-                // Example success
-                return new OAuth2TokenResponse({ access_token: 'generated-access-token' })
-                    .setExpiresIn(ttl)
-                    .setTokenType(tokenType)
-                    .setScope(scope ?? '')
-            })
-    )
-```
-
-### Handler Notes – Client Credentials Flow
-
-* No user interaction or authorization code is involved.
-* `scope` is optional and typically predefined for the client.
-* Ideal for server-to-server authentication.
-
----
-
-## ✅ Example: Device Authorization Flow
-
-```ts
-import {
-    NoneAuthMethod,
-    OAuth2DeviceAuthorizationBuilder,
-    OAuth2ErrorCode,
-    OAuth2TokenResponse
-} from '@kaapi/oauth2-auth-design'
-
-export default OAuth2DeviceAuthorizationBuilder
-    .create()
-    .setTokenTTL(600) // 10 minutes
-    .addClientAuthenticationMethod(new NoneAuthMethod())
-    .tokenRoute(route =>
-        route
-            .setPath('/oauth2/token')
-            .generateToken(async ({
-                grantType,
-                clientId,
-                ttl,
-                tokenType,
-                deviceCode,
-                clientSecret,
-                createJwtAccessToken,
-                createIdToken
-            }, request) => {
-
-                // Example polling check
-                const deviceValidated = checkDeviceCode(deviceCode); // your logic
-
-                if (!deviceValidated) {
-                    return { error: OAuth2ErrorCode.AUTHORIZATION_PENDING }
-                }
-
-                return new OAuth2TokenResponse({ access_token: 'generated-access-token' })
-                    .setExpiresIn(ttl)
-                    .setTokenType(tokenType)
-            })
-    )
-```
-
-### Handler Notes – Device Authorization Flow
-
-* `deviceCode` identifies the device/user code pair.
-* Can return specific polling errors like `authorization_pending` or `slow_down`.
-* Commonly used in devices without a browser or limited input.
-
----
-
-## 🧾 Return Values
-
-You can return one of the following from `generateToken()`:
-
-### ✅ Successful Token Response
-
-```ts
-return new OAuth2TokenResponse({ access_token: '...' })
-    .setExpiresIn(ttl)
-    .setTokenType(tokenType)
-    .setScope('scope1 scope2')
-    .setRefreshToken('...')
-    .setIdToken('...')
-```
-
-### ❌ Error Response
-
-```ts
-return {
-    error: OAuth2ErrorCode.INVALID_CLIENT,
-    error_description: 'Client credentials are invalid'
-}
-```
-
-### ❌ Generic Error (invalid_request)
-
-```ts
-return null
+.generateAccessTokenFromRefreshToken(async ({ client, accessTokenLifetime, origin }) => {
+  const { token: accessToken } = await jwksAuthority.sign({
+    sub: client.id,
+    exp: Math.floor(Date.now() / 1000) + accessTokenLifetime,
+    iss: origin,
+  });
+  return { accessToken };
+})
 ```
 
 ---
 
-## 🔐 Security Note
+## Token Endpoint
 
-Always validate the client, credentials, and any user-facing inputs (e.g., `code`, `deviceCode`, `scope`). Avoid issuing tokens without proper verification. Use `verifyCodeVerifier`, `createJwtAccessToken`, and related helpers to enforce security best practices.
+The token endpoint is automatically registered by the auth design. Its path defaults to `/oauth2/token` and can be customized via Saurbit builder methods. The `.kaapi().token(request)` method can also be used to handle token requests from a custom route.
 
 ---
 
-## 📌 Summary
+## Token Types
 
-* `tokenRoute()` defines how the token endpoint works.
-* Used in all OAuth2/OIDC flows.
-* `generateToken()` gives full control over token issuance logic.
-* Ensure validation and security checks for all flows.
+Token types (Bearer, DPoP) are configured via Saurbit builder methods. See the [Saurbit OAuth2 docs - Token Types](https://saurbit.github.io/website/packages/oauth2/).
 
+---
+
+## `setAccessTokenLifetime`
+
+Sets the default lifetime (in seconds) for issued access tokens. Available from Saurbit.
+
+```ts
+.setAccessTokenLifetime(3600) // 1 hour
+```
+
+This value is passed as `accessTokenLifetime` in the `generateAccessToken` callback.
