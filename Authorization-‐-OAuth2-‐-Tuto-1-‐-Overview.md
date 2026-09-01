@@ -76,14 +76,3 @@ await app.extend(authDesign);
 
 ---
 
-## Tutorial Pages
-
-| Topic | Link |
-|---|---|
-| Kaapi-specific builder methods | [[Authorization---OAuth2---Tuto-2---Core-Builder-Methods]] |
-| Authorization Code flow | [[Authorization---OAuth2---Tuto-3-1---Authorization-Code-Flow-with-authorizationRoute]] |
-| Device Authorization flow | [[Authorization---OAuth2---Tuto-3-2---Device-Authorization-Flow-with-authorizationRoute]] |
-| Token issuance | [[Authorization---OAuth2---Tuto-4---Token-Issuance-with-tokenRoute]] |
-| Token refresh | [[Authorization---OAuth2---Tuto-5---Token-Refresh-Flow-with-refreshTokenRoute]] |
-| Access tokens and JWKS | [[Authorization---OAuth2---Tuto-6---Access-Token-and-JWKS]] |
-| Multiple flows | [[Authorization---OAuth2---Tuto-7---Multiple-Flows-Builder]] |
