@@ -1,127 +1,89 @@
-⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
-
 # Getting Started with `@kaapi/oauth2-auth-design`
 
-The `@kaapi/oauth2-auth-design` package provides a flexible and modular way to implement OAuth2 and OIDC authentication flows within a [Kaapi](https://github.com/demingongo/kaapi) application. It uses a builder-based architecture to configure flows and can easily integrate with multiple strategies or existing auth designs.
+`@kaapi/oauth2-auth-design` integrates [`@saurbit/oauth2`](https://saurbit.github.io/website/packages/oauth2/) with Kaapi. Each flow is built with a Kaapi builder that extends the corresponding Saurbit builder, so all Saurbit configuration methods are available alongside Kaapi-specific ones.
 
-## 🔐 Supported OAuth2/OIDC Flows
-
-This package currently supports the following flows out of the box:
-
-* **Authorization Code Flow**
-  `OAuth2AuthorizationCodeBuilder`, `OIDCAuthorizationCodeBuilder`
-
-* **Client Credentials Flow**
-  `OAuth2ClientCredentialsBuilder`, `OIDCClientCredentialsBuilder`
-
-* **Device Authorization Flow**
-  `OAuth2DeviceAuthorizationBuilder`, `OIDCDeviceAuthorizationBuilder`
-
-Each flow is built using a fluent builder pattern that results in a plug-and-play *auth design*.
+> For everything about token types, client auth methods, PKCE, JWKS, and token generation handlers, refer to the [Saurbit OAuth2 docs](https://saurbit.github.io/website/packages/oauth2/) and [Saurbit OAuth2-JWT docs](https://saurbit.github.io/website/packages/oauth2-jwt/).
 
 ---
 
-## 🚀 Basic Usage
+## Supported Flows
 
-Here's how to configure a single flow (e.g., OAuth2 Authorization Code) and register it in your Kaapi app:
+| Flow | OAuth2 builder | OIDC builder |
+|---|---|---|
+| Authorization Code | `KaapiAuthorizationCodeFlowBuilder` | `KaapiOIDCAuthorizationCodeFlowBuilder` |
+| Client Credentials | `KaapiClientCredentialsFlowBuilder` | `KaapiOIDCClientCredentialsFlowBuilder` |
+| Device Authorization | `KaapiDeviceAuthorizationFlowBuilder` | `KaapiOIDCDeviceAuthorizationFlowBuilder` |
+| Multiple OIDC flows | � | `KaapiOIDCMultipleFlows` |
+
+---
+
+## Basic Usage
+
+Build any flow, wrap it in an auth design, and register it with `app.extend()`.
 
 ```ts
 import { Kaapi } from '@kaapi/kaapi';
-import { OAuth2AuthorizationCodeBuilder } from '@kaapi/oauth2-auth-design';
+import { KaapiClientCredentialsFlowBuilder } from '@kaapi/oauth2-auth-design';
 
-const authCodeFlow = OAuth2AuthorizationCodeBuilder
+const flow = KaapiClientCredentialsFlowBuilder
   .create()
-  .strategyName('oauth2-auth-code')
-  // configure additional settings here
+  .setSecuritySchemeName('client-credentials')
+  .clientSecretBasicAuthenticationMethod()
+  .getClient(async (tokenRequest) => {
+    // return client or null
+  })
+  .generateAccessToken(async ({ client, accessTokenLifetime }) => {
+    // return { accessToken, ... }
+  })
+  .tokenVerifier(async (request, { token }) => {
+    // return { success: true, credentials: { ... } }
+  })
   .build();
 
-const app = new Kaapi({
-  port: 3000,
-  host: 'localhost',
-  docs: {
-    host: { url: 'http://localhost:3000' }
-  }
-});
+const app = new Kaapi({ port: 3000, host: 'localhost' });
 
-// Register the auth flow
-await app.extend(authCodeFlow);
+const authDesign = flow.kaapi().toAuthDesign();
+await app.extend(authDesign);
 
-// Set it as the default auth strategy
-app.base().auth.default({
-  strategy: authCodeFlow.getStrategyName(),
-  mode: 'try'
-});
+app.base().auth.default({ strategy: authDesign.getStrategyName(), mode: 'try' });
+
+await app.listen();
 ```
 
 ---
 
-## ⚙️ Using Multiple Flows Together
+## Using Multiple Flows
 
-If your application requires support for multiple OAuth2/OIDC flows, you can compose them using `MultipleFlowsBuilder`. This also allows you to configure shared settings like the token endpoint, JWKS URI, and key storage.
+For apps that need multiple OAuth2/OIDC flows, use `KaapiOIDCMultipleFlows`. It aggregates flows and exposes shared OIDC discovery and JWKS endpoints.
 
 ```ts
-import { 
-    createInMemoryKeyStore,
-    MultipleFlowsBuilder,
-    OIDCAuthorizationCodeBuilder,
-    OIDCClientCredentialsBuilder
-} from '@kaapi/oauth2-auth-design';
+import { KaapiOIDCMultipleFlows, KaapiOIDCAuthorizationCodeFlowBuilder, KaapiOIDCClientCredentialsFlowBuilder } from '@kaapi/oauth2-auth-design';
 
-const authCodeFlowBuilder = OIDCAuthorizationCodeBuilder.create();
-// configure settings...
+const authCodeFlow = KaapiOIDCAuthorizationCodeFlowBuilder.create({ /* required options */ })./* ... */.build();
+const clientCredsFlow = KaapiOIDCClientCredentialsFlowBuilder.create()./* ... */.build();
 
-const clientCredentialsFlowBuilder = OIDCClientCredentialsBuilder.create();
-// configure settings...
-
-const multipleFlows = MultipleFlowsBuilder
-  .create()
-  .tokenEndpoint('/oauth2/token') // default: '/oauth2/token'
-  .jwksRoute(route => route.setPath('/.well-known/jwks.json')) // default: '/oauth2/keys'
-  .setPublicKeyExpiry(86400) // in seconds (24h)
-  .setJwksKeyStore(createInMemoryKeyStore()) // in-memory JWKS storage
-  .add(authCodeFlowBuilder)
-  .add(clientCredentialsFlowBuilder)
-  .build();
-```
-
-Then plug the composed flows into your Kaapi app:
-
-```ts
-await app.extend(multipleFlows);
-
-app.base().auth.default({
-  strategies: multipleFlows.getStrategyName(), // returns array of strategies
-  mode: 'try'
+const multiFlow = new KaapiOIDCMultipleFlows({
+  flows: [authCodeFlow, clientCredsFlow],
+  discoveryUrl: '/.well-known/openid-configuration',
+  securitySchemeName: 'oidc',
+  jwksEndpoint: '/.well-known/jwks.json',
+  tokenEndpoint: '/oauth2/token',
 });
+
+const authDesign = multiFlow.kaapi().toAuthDesign();
+await app.extend(authDesign);
 ```
 
 ---
 
-## 🧩 Grouping with Other Auth Designs
+## Tutorial Pages
 
-You can also combine multiple auth designs using `GroupAuthDesign`:
-
-```ts
-import {
-  APIKeyAuthDesign,
-  GroupAuthDesign
-} from '@kaapi/kaapi';
-
-const customAuthDesign = new GroupAuthDesign([
-  new APIKeyAuthDesign({ /* options */ }),
-  multipleFlows
-]);
-
-await app.extend(customAuthDesign);
-
-app.base().auth.default({
-  strategies: customAuthDesign.getStrategies(),
-  mode: 'try'
-});
-```
-
----
-
-This overview gives you the foundation to start integrating OAuth2 flows into your Kaapi app. In the following sections, we’ll dive deeper into each builder, configuration option, and how to customize the flows to fit your needs.
-
----
+| Topic | Link |
+|---|---|
+| Kaapi-specific builder methods | [[Authorization---OAuth2---Tuto-2---Core-Builder-Methods]] |
+| Authorization Code flow | [[Authorization---OAuth2---Tuto-3-1---Authorization-Code-Flow-with-authorizationRoute]] |
+| Device Authorization flow | [[Authorization---OAuth2---Tuto-3-2---Device-Authorization-Flow-with-authorizationRoute]] |
+| Token issuance | [[Authorization---OAuth2---Tuto-4---Token-Issuance-with-tokenRoute]] |
+| Token refresh | [[Authorization---OAuth2---Tuto-5---Token-Refresh-Flow-with-refreshTokenRoute]] |
+| Access tokens and JWKS | [[Authorization---OAuth2---Tuto-6---Access-Token-and-JWKS]] |
+| Multiple flows | [[Authorization---OAuth2---Tuto-7---Multiple-Flows-Builder]] |
