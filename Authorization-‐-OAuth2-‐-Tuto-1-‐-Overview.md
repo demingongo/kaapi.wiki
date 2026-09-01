@@ -36,7 +36,7 @@ const flow = KaapiClientCredentialsFlowBuilder
     // return { accessToken, ... }
   })
   .tokenVerifier(async (request, { token }) => {
-    // return { success: true, credentials: { ... } }
+    // return { isValid: true, credentials: { ... } }
   })
   .build();
 
