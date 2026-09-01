@@ -1,351 +1,94 @@
-⚠️ **Important Notice:** This documentation is for <u>**version 0.0.45 and earlier**</u>. It does not reflect the current version of the package.
+# Access Tokens and JWKS
 
-# 🔐 Access Token and JWKS
+Access tokens are issued and verified by your application. `@kaapi/oauth2-auth-design` integrates with [`@saurbit/oauth2-jwt`](https://saurbit.github.io/website/packages/oauth2-jwt/) to provide JWT utilities and JWKS key management.
 
-OAuth2 and OIDC rely on **access tokens** to securely represent authentication and authorization.
-Access tokens can be either **opaque** (random strings stored and validated server-side) or **JWTs** (self-contained tokens signed with cryptographic keys).
-
-When tokens are **JWT-based**, signing ensures they are **authentic** and **tamper-proof**.
-**JWKS (JSON Web Key Set)** provides a standardized way to publish the **public keys** used to verify those signed tokens.
-
-The `@kaapi/oauth2-auth-design` package supports **both opaque and JWT access tokens**, offering flexible JWKS integration for projects that choose to sign tokens.
+> For the full JWT and JWKS API (key stores, key rotation, DPoP, etc.), refer to [Saurbit OAuth2-JWT docs](https://saurbit.github.io/website/packages/oauth2-jwt/).
 
 ---
 
-## 📘 Overview
+## Token Verification
 
-All OAuth2/OIDC flow builders provide JWKS and token verification features:
-
-* ✅ **Authorization Code Flow**
-* ✅ **Client Credentials Flow**
-* ✅ **Device Authorization Flow**
-
-Each builder implements the same JWKS and validation capabilities, so you can apply the examples below to any flow.
-
----
-
-## 🌐 JWKS Endpoint
-
-The JWKS endpoint exposes your application’s **public keys**, allowing resource servers to verify JWT signatures.
-By default, this endpoint is available at `/oauth2/keys`, but you can customize its path or response.
-
-### Example
+Use `tokenVerifier` (Kaapi-specific) to define how incoming bearer tokens are verified on protected routes.
 
 ```ts
-import { OAuth2AuthorizationCodeBuilder } from '@kaapi/oauth2-auth-design';
+.tokenVerifier(async (request, { token }) => {
+  // token is the raw bearer token string extracted from the Authorization header
 
-OAuth2AuthorizationCodeBuilder
-  .create()
-  .jwksRoute(route => route.setPath('/.well-known/jwks.json'));
-```
+  const payload = await jwksAuthority.verify(token);
+  if (!payload) return { success: false };
 
-The above creates a JWKS endpoint accessible at `/.well-known/jwks.json`.
-It will automatically return the public keys currently active in your JWKS store.
-
-You can also override the default JWKS controller to customize the returned payload or add extra validation logic:
-
-```ts
-OAuth2AuthorizationCodeBuilder
-  .create()
-  .jwksRoute(route => route
-    .setPath('/.well-known/jwks.json')
-    .validate(({ jwks }, request, h) => jwks)
-  );
-```
-
----
-
-## 🗝️ JWKS Key Store
-
-The key store is where signing keys are managed.
-By default, Kaapi uses an **in-memory key store**, suitable for development and testing but not for production.
-
-You can configure it explicitly like this:
-
-```ts
-import { OAuth2AuthorizationCodeBuilder, createInMemoryKeyStore } from '@kaapi/oauth2-auth-design';
-
-OAuth2AuthorizationCodeBuilder
-  .create()
-  .setJwksKeyStore(createInMemoryKeyStore());
-```
-
-For production environments, you can provide your own implementation of `JwksKeyStore` to persist keys in a database or secure vault:
-
-```ts
-interface JwksKeyStore {
-  storeKeyPair(kid: string, privateKey: object, publicKey: object, ttl: number): void | Promise<void>;
-  getPrivateKey(): Promise<object | undefined>;
-  getPublicKeys(): Promise<object[]>;
-}
-```
-
-This flexibility allows integration with secure storage mechanisms like Redis, PostgreSQL, AWS KMS, or HashiCorp Vault.
-
----
-
-## 🔁 Key Rotation
-
-To improve long-term security, it’s recommended to **rotate signing keys periodically**.
-Key rotation limits the impact of a compromised key and helps ensure cryptographic freshness over time.
-
-You can enable automatic rotation using `setJwksRotatorOptions`, which defines how often new key pairs are generated.
-
-### Example
-
-```ts
-import { OAuth2AuthorizationCodeBuilder, createInMemoryKeyStore } from '@kaapi/oauth2-auth-design';
-
-const authCodeFlow = OAuth2AuthorizationCodeBuilder
-  .create()
-  .setJwksRotatorOptions({
-    intervalMs: 7.862e+9, // every 91 days
-    timestampStore: createInMemoryKeyStore()
-  })
-  .build();
-
-authCodeFlow.checkAndRotateKeys();
-```
-
-This checks whether a rotation is due and generates a new key pair if needed.
-You can schedule periodic checks in your app, for example every hour:
-
-```ts
-setInterval(() => {
-  authCodeFlow.checkAndRotateKeys().catch(console.error);
-}, 3600 * 1000);
-```
-
-If you ever need to rotate keys **immediately**, without waiting for the next scheduled interval, you can call:
-
-```ts
-await authCodeFlow.generateKeyPair();
-```
-
-This forces a new key pair to be generated and stored right away, bypassing the rotation timing logic.
-It’s useful for emergency key replacement or manual rotation in controlled environments.
-
-### Rotation Timestamp Store
-
-The `JwksRotationTimestampStore` interface defines how the last rotation timestamp is stored and retrieved.
-This allows consistent rotation intervals even if the application restarts:
-
-```ts
-interface JwksRotationTimestampStore {
-  getLastRotationTimestamp(): Promise<number>;
-  setLastRotationTimestamp(rotationTimestamp: number): Promise<void>;
-}
-```
-
----
-
-## ⏳ Public Key Expiry
-
-To prevent old keys from lingering indefinitely, you can set a **time-to-live (TTL)** for public keys.
-When used with key rotation, this ensures that expired keys are automatically removed from your JWKS after their TTL elapses.
-
-```ts
-.setPublicKeyExpiry(8.64e+6) // 100 days
-```
-
-For example:
-
-```ts
-.setJwksRotatorOptions({
-  intervalMs: 7.862e+9,
-  timestampStore: createInMemoryKeyStore()
+  return {
+    success: true,
+    credentials: {
+      user: { id: payload.sub, email: payload.email },
+    },
+  };
 })
-.setPublicKeyExpiry(8.64e+6);
 ```
 
-This configuration rotates signing keys every **91 days** and keeps the **previous public keys available for 9 additional days** (100 − 91) before they expire and are removed.
-This overlap ensures that tokens signed with an old key shortly before rotation remain verifiable for a short transition period, which is especially important in distributed systems.
-
-The expiry value defined in `setPublicKeyExpiry()` is passed as the `ttl` argument to the `storeKeyPair` method of the configured `JwksKeyStore`.
-Your custom store can use this TTL to automatically remove expired keys.
+The `credentials` object is available as `request.auth.credentials` in your route handlers.
 
 ---
 
-## ✅ Token Validation with `validate`
+## Signing JWTs
 
-Each flow builder lets you define custom logic for validating access tokens through the `validate()` method.
-This function determines whether a token is valid and what credentials should be attached to the authenticated request.
-
-### Example
+Use any JWT library or `@saurbit/oauth2-jwt` to sign tokens in your `generateAccessToken` handler.
 
 ```ts
-import { OAuth2AuthorizationCodeBuilder } from '@kaapi/oauth2-auth-design';
+import { JwksAuthority } from '@saurbit/oauth2-jwt';
 
-OAuth2AuthorizationCodeBuilder
-  .create()
-  .validate(async (request, { token }) => {
-    // Verify that the token is known, valid, and not expired
-    // (for example by checking a database, cache, or JWT claims)
+const jwksAuthority = new JwksAuthority({
+  keyStore: createInMemoryKeyStore(),  // from @saurbit/oauth2-jwt
+  algorithms: ['RS256'],
+});
 
-    const isValidToken = Boolean(token); // replace with your actual validation logic
-
-    if (!isValidToken) {
-      return { isValid: false };
-    }
-
-    // Attach credentials that will be available in request.auth.credentials
-    return {
-      isValid: true,
-      credentials: {
-        user: {
-          sub: '12345',
-          name: 'John Doe',
-          email: 'john@example.com'
-        }
-      }
-    };
+// In your flow builder:
+.generateAccessToken(async ({ client, accessTokenLifetime, origin }) => {
+  const { token: accessToken } = await jwksAuthority.sign({
+    sub: client.id,
+    iss: origin,
+    exp: Math.floor(Date.now() / 1000) + accessTokenLifetime,
   });
+  return { accessToken };
+})
 ```
 
-Within your Kaapi routes, validated credentials are available via `request.auth.credentials`:
+---
+
+## JWKS Endpoint
+
+For OIDC flows, expose the public keys via the `onJwksRequest` hook passed at construction. If omitted, the flow uses its own default JWKS endpoint from Saurbit.
 
 ```ts
-app.route(
-  { method: 'GET', path: '/', auth: true },
-  (request) => `Hello ${request.auth.credentials.user.name}`
-);
+KaapiOIDCClientCredentialsFlowBuilder.create({
+  onJwksRequest: async (request, h) => {
+    const jwks = await jwksAuthority.getJwksEndpointResponse();
+    return h.response(jwks).code(200);
+  },
+})
 ```
 
 ---
 
-## 🔐 JWT Access Token Verification
+## OIDC Discovery
 
-When using JWT-based access tokens, the library can automatically **verify** them using your JWKS public keys.
-However, **signing tokens is still a deliberate action** — you must generate them using `createJwtAccessToken()` (and `createIdToken()` for OIDC).
-
-### Example
+For OIDC flows, the discovery document is available from `.kaapi().getDiscoveryConfiguration(request?)`. Pass `onDiscoveryRequest` at construction to customize the endpoint, or call the method from a custom route.
 
 ```ts
-import { OIDCAuthorizationCodeBuilder, OAuth2TokenResponse } from '@kaapi/oauth2-auth-design';
-
-OIDCAuthorizationCodeBuilder
-  .create()
-  .setTokenTTL(3600)
-  .useAccessTokenJwks(true)
-  .tokenRoute(route =>
-    route.generateToken(async ({ createJwtAccessToken, createIdToken, ttl, tokenType }) => {
-      // Create and sign JWT-based access token
-      const { token: accessToken } = await createJwtAccessToken({
-        sub: '12345',
-        scope: 'openid email',
-        aud: 'https://api.example.com'
-      });
-
-      // Create and sign ID token for OIDC
-      const { token: idToken } = await createIdToken({
-        sub: '12345',
-        name: 'John Doe',
-        email: 'john@example.com'
-      });
-
-      return new OAuth2TokenResponse({ access_token: accessToken })
-        .setExpiresIn(ttl)
-        .setTokenType(tokenType)
-        .setIdToken(idToken);
-    })
-  )
-  .validate(async (request, { jwtAccessTokenPayload }) => {
-    if (!jwtAccessTokenPayload?.sub) return { isValid: false };
-
-    return {
-      isValid: true,
-      credentials: {
-        user: {
-          id: jwtAccessTokenPayload.sub,
-          email: jwtAccessTokenPayload.email
-        }
-      }
-    };
-  });
-```
-
-In this example:
-
-* `createJwtAccessToken()` signs the access token with the **JWKS private key**.
-* `createIdToken()` does the same for OIDC ID tokens.
-* `createJwtAccessToken()` and `createIdToken()` **automatically use the TTL value defined via `setTokenTTL()`** for the token expiration.
-* The `exp` claim can be **overridden** if a custom expiration is needed.
-* `useAccessTokenJwks(true)` enables **automatic verification** of JWT access tokens using the JWKS **public keys**.
-* `jwtAccessTokenPayload` contains the verified and decoded claims from the incoming access token.
-
-If you prefer **opaque tokens**, skip `useAccessTokenJwks(true)` and validate tokens using your own logic within `validate()`.
-
----
-
-## 📌 Summary
-
-* Access tokens can be **opaque** or **JWT-based**.
-* JWKS enables public key distribution for verifying signed tokens.
-* The `@kaapi/oauth2-auth-design` package provides:
-
-  * `jwksRoute()` — serve JWKS public keys
-  * `setJwksKeyStore()` — define key storage strategy
-  * `setJwksRotatorOptions()` — handle key rotation
-  * `setPublicKeyExpiry()` — control key TTL
-  * `useAccessTokenJwks(true)` — verify JWTs automatically
-  * `validate()` — define custom validation for opaque or JWT tokens
-* Supported across all flows: **Authorization Code**, **Client Credentials**, and **Device Authorization**.
-
----
-
-## 📊 Token Flow Overview
-
-Below is a diagram summarizing JWT access token behavior:
-
-```
-        +-------------------+
-        |   OAuth2/OIDC     |
-        |  Authorization    |
-        |    Server         |
-        +-------------------+
-                 |
-                 | Generates JWT access token using
-                 | createJwtAccessToken() / createIdToken()
-                 |  (signed with JWKS private key)
-                 v
-        +-------------------+
-        |  Access Token     |
-        |  (JWT signed)     |
-        +-------------------+
-                 |
-                 | Sent to Client
-                 v
-        +-------------------+
-        |      Client       |
-        +-------------------+
-                 |
-                 | Uses token to access
-                 | protected resource
-                 v
-        +-------------------+
-        |  Resource Server  |
-        |                   |
-        |  useAccessTokenJwks(true)
-        |  - Verify signature using JWKS public key
-        |  - Extract claims
-        |  - Validate via validate() method
-        |                   |
-        +-------------------+
-                 ^
-                 | JWKS Endpoint exposes public keys
-                 | (/oauth2/keys or custom path)
-                 |
-        +-------------------+
-        |   JWKS Key Store  |
-        |  (private + public|
-        |   keys, rotation) |
-        +-------------------+
-                 |
-                 | Periodic rotation / TTL management
-                 v
-        +-------------------+
-        |  Rotated Keys     |
-        +-------------------+
+KaapiOIDCClientCredentialsFlowBuilder.create({
+  onDiscoveryRequest: async (request, h, discoveryConfig) => {
+    return h.response(discoveryConfig).code(200);
+  },
+})
 ```
 
 ---
+
+## Key Stores and Key Rotation
+
+Key stores and rotation are managed by `@saurbit/oauth2-jwt`. See [Saurbit OAuth2-JWT docs](https://saurbit.github.io/website/packages/oauth2-jwt/) for:
+
+- `createInMemoryKeyStore()` - in-memory key store (dev/test only)
+- `JwksKeyStore` interface - implement for custom persistence (Redis, database, vault)
+- Key rotation intervals and timestamp stores
+- Public key TTL and expiry
