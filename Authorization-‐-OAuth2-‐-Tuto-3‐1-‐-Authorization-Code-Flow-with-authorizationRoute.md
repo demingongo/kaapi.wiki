@@ -2,7 +2,7 @@
 
 This guide shows how to implement the Authorization Code flow using `KaapiOIDCAuthorizationCodeFlowBuilder`.
 
-The builder extends Saurbit's `OIDCAuthorizationCodeFlowBuilder`. All Saurbit methods (`getClientForAuthentication`, `getUserForAuthentication`, `generateAuthorizationCode`, `getClient`, `generateAccessToken`, `generateAccessTokenFromRefreshToken`, `setAccessTokenLifetime`, `setScopes`, etc.) are available — see the [Saurbit OAuth2 docs](https://saurbit.github.io/website/packages/oauth2/).
+The builder extends Saurbit's `OIDCAuthorizationCodeFlowBuilder`. All Saurbit methods (`getClientForAuthentication`, `getUserForAuthentication`, `generateAuthorizationCode`, `getClient`, `generateAccessToken`, `generateAccessTokenFromRefreshToken`, `setAccessTokenLifetime`, `setScopes`, etc.) are available → see the [Saurbit OAuth2 docs](https://saurbit.github.io/website/packages/oauth2/).
 
 > This page documents the **Kaapi-specific integration**. For the full list of flow builder methods, refer to Saurbit docs.
 
